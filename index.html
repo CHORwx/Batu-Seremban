@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Batu Seremban</title>
+  <!-- Playful display font for the cartoon UI (CDN allowed per project rules). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Start menu overlay (HTML/CSS, never drawn inside the canvas). -->
+  <div id="menu-screen" class="screen">
+    <div class="menu-panel">
+      <div class="panel-header">
+        <h1 class="game-title">Batu Seremban</h1>
+      </div>
+      <div class="panel-body">
+        <button id="btn-playground" class="menu-btn">Playground</button>
+        <button id="btn-play" class="menu-btn" disabled>Play</button>
+        <button id="btn-infinite" class="menu-btn" disabled>Infinite</button>
+        <button id="btn-settings" class="menu-btn" disabled>Settings</button>
+      </div>
+    </div>
+    <p class="menu-hint">Hold click to grab &bull; Space to charge a throw</p>
+  </div>
+
+  <!-- In-game playground controls: batu toolbar + toss/grab tracker. -->
+  <div id="playground-ui" class="hidden">
+    <div id="pg-toolbar">
+      <button id="btn-back" class="pg-btn">← Back</button>
+      <button id="btn-add-batu" class="pg-btn">+ Add 2 batu</button>
+      <button id="btn-remove-batu" class="pg-btn">− Remove 2 batu</button>
+    </div>
+    <div id="tracker">
+      <div class="tracker-row">
+        <button class="pg-step" id="toss-dec">−</button>
+        <span class="tracker-label">Toss: <span id="toss-value">1 OR 3</span></span>
+        <button class="pg-step" id="toss-inc">+</button>
+      </div>
+      <div class="tracker-row">
+        <span class="tracker-label">Next grab: <span id="grab-value">1 OR 3</span></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  </body>
+</html>
