@@ -164,6 +164,12 @@ body {
   gap: 10px;
 }
 
+/* Game Over title: red accent for the loss moment. */
+#gameover-screen .panel-title {
+  color: #c0392b;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
 .level-btn {
   font-family: inherit;
   font-size: 1.15rem;
@@ -301,6 +307,12 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Playground-only rows (the toss stepper) hide via this class — the
+   generic .tracker-row rule would otherwise keep them displayed. */
+.tracker-row.hidden {
+  display: none;
 }
 
 .tracker-label {

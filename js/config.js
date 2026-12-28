@@ -108,6 +108,36 @@ const DUST_SIZE = 7; // base particle radius (px)
 
 const FAIL_FREEZE_TIME = 1.2; // s of frozen red flash before a level restarts
 
+// Level registry: rules per buah stage, following the official Batu
+// Seremban sequence. nextGrab = stones to pick up from the floor per
+// toss (Buah Tiga does 1 then 3; Buah Empat sweeps all 4). nextDrop is
+// reserved for Buah Lima (place stones down, then catch + sweep).
+// Levels with rules: null are not configured yet and are EXCLUDED from
+// the Infinite random pool (and still disabled on the Levels screen).
+// Adding a level here automatically adds it to the Infinite pool.
+const LEVELS = {
+  1: { toss: 1, nextGrab: 1, nextDrop: 0, tutorial: "For buah satu, throw one stone, pick up one stone, then catch the falling one before it lands" },
+  2: null,
+  3: null,
+  4: null,
+  5: null,
+};
+
+// The buah names shown on the Levels screen, by level number.
+const LEVEL_NAMES = {
+  1: "Buah Satu",
+  2: "Buah Dua",
+  3: "Buah Tiga",
+  4: "Buah Empat",
+  5: "Buah Lima",
+};
+
+/* ---------- Infinite mode ---------- */
+
+// When true, the current run is an Infinite run: passing a level chains
+// into a new random level; failing one ends the run (Game Over screen).
+let infiniteMode = false;
+
 /* ---------- En. Encik (menu mascot) ---------- */
 
 const ENCIK_LINES = [
@@ -125,16 +155,27 @@ const ENCIK_SPRITES = [
 const ENCIK_SPEAK_MIN = 1000;
 const ENCIK_SPEAK_MAX = 2000;
 
-// Tutorial speech for Buah Satu (pose index into ENCIK_SPRITES:
-// 0 = Huh, 1 = Thumbs-up, 2 = Point). Line 1 holds ~5 s before line 2.
-const ENCIK_TUTORIAL_SATU = [
-  { text: "For buah satu, you have to throw one and catch one before the thrown batu lands", pose: ENCIK_SPRITES[2], holdAfter: 5000 },
-  { text: "Do this until all batu is in your hands", pose: ENCIK_SPRITES[1] },
-];
-
 // Fail advice (shown right when the rule is broken).
 const ENCIK_ADVICE_DROP = "Don't drop a thrown batu";
-const ENCIK_ADVICE_OVERGRAB = "Don't grab more than needed";
+const ENCIK_ADVICE_OVERGRAB = "Don't pick up more stones than needed";
+const ENCIK_ADVICE_KNOCK = "Don't touch the other stones while picking";
+
+// Infinite mode announcements. {level} is replaced with the buah name.
+const ENCIK_INFINITE_START = [
+  { text: "Infinite mode! {level} — throw, pick up, and catch before the stone lands", pose: ENCIK_SPRITES[2], holdAfter: 5000 },
+  { text: "Pass it and I'll pick the next level for you", pose: ENCIK_SPRITES[1] },
+];
+const ENCIK_INFINITE_CONGRATS = [
+  { text: "Nice! {level} cleared", pose: ENCIK_SPRITES[1], holdAfter: 4000 },
+  { text: "Next up: {level} — good luck!", pose: ENCIK_SPRITES[2] },
+];
+
+// Level tutorial fallback: per-level text comes from LEVELS[n].tutorial;
+// this is used if a level config omits it.
+const ENCIK_TUTORIAL_FALLBACK = [
+  { text: "{level}: throw one stone, pick up your stones, then catch the falling one", pose: ENCIK_SPRITES[2], holdAfter: 5000 },
+  { text: "Don't drop it and don't touch the other stones while picking", pose: ENCIK_SPRITES[1] },
+];
 
 // If the player is idle this long (s) in a level, Encik repeats the
 // tutorial speech.

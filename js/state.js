@@ -3,7 +3,7 @@
 /* ============================================================
  * state.js — global game state, modes, and the state machine
  *
- * Game states: "MENU" | "LEVELS" | "PLAYING" | "LEVEL_FAILED"
+ * Game states: "MENU" | "LEVELS" | "PLAYING" | "LEVEL_FAILED" | "GAME_OVER"
  * (switched via setState; overlays live in index.html)
  *
  * Hand modes: "open" -> (hold click) "grab" -> (release) "closed"
@@ -17,7 +17,7 @@
 
 /* ---------- Game state ---------- */
 
-let gameState = "MENU"; // "MENU" | "LEVELS" | "PLAYING" | "LEVEL_FAILED"
+let gameState = "MENU"; // "MENU" | "LEVELS" | "PLAYING" | "LEVEL_FAILED" | "GAME_OVER"
 
 // Active level number (null = playground); drives tracker values and
 // which level rules are enforced.
@@ -107,7 +107,11 @@ function setState(state) {
   gameState = state;
   document.getElementById("menu-screen").classList.toggle("hidden", state !== "MENU");
   document.getElementById("levels-screen").classList.toggle("hidden", state !== "LEVELS");
-  document.getElementById("playground-ui").classList.toggle("hidden", state !== "PLAYING");
+  document.getElementById("gameover-screen").classList.toggle("hidden", state !== "GAME_OVER");
+  // Playground toolbar is play-mode only; the tracker shows in every
+  // play mode (including an Infinite run's GAME_OVER moment).
+  const inGameForToolbar = state === "PLAYING" || state === "LEVEL_FAILED";
+  document.getElementById("playground-ui").classList.toggle("hidden", !inGameForToolbar);
   // HUD tracker + toolbar show in every play mode; the player-tunable
   // toss stepper is playground-only (levels set it programmatically).
   const inGame = state === "PLAYING" || state === "LEVEL_FAILED";
@@ -122,7 +126,11 @@ function setState(state) {
   // He lives bottom-right in every scene; the tracker owns bottom-left.
   if (state === "MENU") {
     encikSpeak();
-  } else if (state === "LEVELS" || (state === "PLAYING" && activeLevel === null)) {
+  } else if (
+    state === "LEVELS" ||
+    state === "GAME_OVER" ||
+    (state === "PLAYING" && activeLevel === null)
+  ) {
     encikHide();
   }
 }

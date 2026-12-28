@@ -24,19 +24,56 @@ function gameLoop(now) {
 
 /* ---------- Level startup ---------- */
 
-// Start a level: sets the tracker requirements for its buah stage.
-// Only Buah Satu exists for now — later levels get their own configs.
+// Start a level: applies its configured rules from LEVELS, then sets
+// up a clean board and the Encik tutorial for that buah stage.
 function startLevel(n) {
+  const rules = LEVELS[n];
+  if (!rules) return; // unconfigured level — do nothing
   activeLevel = n;
-  playground.toss = 1;
-  playground.nextGrab = 1;
-  playground.nextDrop = 0; // 0 renders as "-" in level 1
+  playground.toss = rules.toss;
+  playground.nextGrab = rules.nextGrab;
+  playground.nextDrop = rules.nextDrop;
   resetGame();
   setState("PLAYING");
   idleTime = 0;
-  // Encik pops out to teach the rules on every level entry (and after
-  // every fail-restart, since restartLevel() routes through here).
-  encikTeach(ENCIK_TUTORIAL_SATU.map((l) => ({ ...l })));
+  // Line 1 is the level-specific rule text; line 2 is the shared goal.
+  encikTeach([
+    { text: rules.tutorial || ENCIK_TUTORIAL_FALLBACK[0].text.replace("{level}", LEVEL_NAMES[n] || `Level ${n}`), pose: ENCIK_SPRITES[2], holdAfter: 5000 },
+    { text: ENCIK_TUTORIAL_FALLBACK[1].text, pose: ENCIK_SPRITES[1] },
+  ]);
+}
+
+/* ---------- Infinite mode ---------- */
+
+// Levels with configured rules, for the random pool.
+function configuredLevels() {
+  return Object.keys(LEVELS).map(Number);
+}
+
+// One Infinite round: pick a random level from the pool, announce it
+// via Encik, and start it. congrats=true means the previous level was
+// just cleared, so Encik congratulates before announcing the new one.
+function startInfiniteRound(congrats) {
+  const pool = configuredLevels();
+  const n = pool[Math.floor(Math.random() * pool.length)];
+  const levelName = LEVEL_NAMES[n] || `Level ${n}`;
+
+  activeLevel = n;
+  const rules = LEVELS[n];
+  playground.toss = rules.toss;
+  playground.nextGrab = rules.nextGrab;
+  playground.nextDrop = rules.nextDrop;
+  resetGame();
+  setState("PLAYING");
+  idleTime = 0;
+
+  const lines = congrats ? ENCIK_INFINITE_CONGRATS : ENCIK_INFINITE_START;
+  encikTeach(lines.map((l) => ({ ...l, text: l.text.replace("{level}", levelName) })));
+}
+
+function startInfinite() {
+  infiniteMode = true;
+  startInfiniteRound(false);
 }
 
 /* ---------- Init ---------- */
@@ -60,6 +97,12 @@ function init() {
   document.getElementById("btn-levels").addEventListener("click", () => {
     setState("LEVELS");
   });
+  // Infinite: random levels chained back-to-back until a loss.
+  document.getElementById("btn-infinite").addEventListener("click", startInfinite);
+  // Game Over screen: single way out is back to the menu.
+  document.getElementById("btn-gameover-menu").addEventListener("click", () => {
+    setState("MENU");
+  });
   document.getElementById("btn-levels-back").addEventListener("click", () => {
     setState("MENU");
   });
@@ -71,6 +114,7 @@ function init() {
   document.getElementById("btn-add-batu").addEventListener("click", addBatu);
   document.getElementById("btn-remove-batu").addEventListener("click", removeBatu);
   document.getElementById("btn-back").addEventListener("click", () => {
+    infiniteMode = false; // leaving mid-run cancels the Infinite chain
     setState("MENU");
   });
 

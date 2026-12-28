@@ -22,7 +22,7 @@
       <div class="panel-body">
         <button id="btn-playground" class="menu-btn">Playground</button>
         <button id="btn-levels" class="menu-btn">Levels</button>
-        <button id="btn-infinite" class="menu-btn" disabled>Infinite</button>
+        <button id="btn-infinite" class="menu-btn">Infinite</button>
         <button id="btn-settings" class="menu-btn" disabled>Settings</button>
       </div>
     </div>
@@ -53,6 +53,19 @@
         <button class="level-btn" data-level="4" disabled>Buah Empat</button>
         <button class="level-btn" data-level="5" disabled>Buah Lima</button>
         <button id="btn-levels-back" class="menu-btn">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Infinite mode game-over overlay: shown when the player fails a
+       level mid-run, auto-returns to the menu. -->
+  <div id="gameover-screen" class="screen hidden">
+    <div class="menu-panel">
+      <div class="panel-header">
+        <h1 class="panel-title">Game Over</h1>
+      </div>
+      <div class="panel-body">
+        <button id="btn-gameover-menu" class="menu-btn">← Back to Menu</button>
       </div>
     </div>
   </div>

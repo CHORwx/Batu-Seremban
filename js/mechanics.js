@@ -32,6 +32,11 @@ function stuckBatu() {
   return batu.filter((b) => b.state === "stuck");
 }
 
+// Stones picked up from the floor during the current volley. Official
+// rules: nextGrab is the floor-pick quota per toss — exceeding it is a
+// fail. Resets when a new volley leaves the hand and on board reset.
+let floorPickCount = 0;
+
 // Release of a held click: every stuck batu is swallowed into the palm.
 function releaseGrab() {
   for (const b of batu) {
@@ -52,6 +57,9 @@ function throwBatu() {
   // shotgun blast instead of flying apart in opposite directions.
   const tossCount = Math.min(playground.toss, held.length);
   const baseAngle = Math.random() * Math.PI * 2;
+  // New volley: reset the floor-pick counter — nextGrab limits how many
+  // batu may be picked from the FLOOR during this volley's flight.
+  floorPickCount = 0;
   for (let i = 0; i < tossCount; i++) {
     throwOneBatu(held[held.length - 1 - i], baseAngle);
   }
@@ -121,6 +129,16 @@ function pointInGrabHitbox(x, y) {
   return (
     relX >= -GRAB_HITBOX_W / 2 && // left edge of the hitbox
     relX <= -GRAB_HITBOX_W / 2 + zoneW && // ...up to the zone boundary
+    Math.abs(y - hand.y) <= GRAB_HITBOX_H / 2
+  );
+}
+
+// Wider contact test used for the "knocked another stone" rule: the
+// FULL grab hand footprint (not just the sticky zone) touching a ground
+// batu counts as knocking it, even if nothing sticks.
+function pointInGrabContact(x, y) {
+  return (
+    Math.abs(x - hand.x) <= GRAB_HITBOX_W / 2 &&
     Math.abs(y - hand.y) <= GRAB_HITBOX_H / 2
   );
 }
@@ -231,7 +249,21 @@ function updateBatu(deltaTime) {
   if (hand.mode === "grab") {
     for (const b of batu) {
       if (b.state === "ground" && pointInGrabHitbox(b.x, b.y)) {
+        // Official rule: picking up more stones than the stage's floor
+        // quota in one volley is a fail (checked in the over-grab rule
+        // below). The stick still happens so the fail feedback reads.
+        floorPickCount++;
         stickBatu(b);
+      } else if (
+        activeLevel !== null &&
+        !scrambleGrace &&
+        gameState === "PLAYING" &&
+        b.state === "ground" &&
+        pointInGrabContact(b.x, b.y)
+      ) {
+        // Official rule: touching/knocking any other stone while picking
+        // (when it isn't part of the quota pick) fails the attempt.
+        knockedFail();
       } else if (
         b.state === "thrown" &&
         b.noCatchTimer <= 0 &&
@@ -253,26 +285,33 @@ function updateBatu(deltaTime) {
     }
   }
 
-  // Over-grab rule (levels only): picking up more batu than the level's
-  // nextGrab allows FAILS the attempt, same as dropping a thrown batu.
-  // Encik explains it in the fail moment (triggerFail delivers advice).
+  // Over-grab rule (levels only, official Batu Seremban): nextGrab is
+  // the number of stones to pick up from the floor per toss. Picking
+  // more than the quota in one volley fails the attempt, exactly like
+  // dropping a thrown batu.
   if (activeLevel !== null && gameState === "PLAYING") {
-    const held = heldBatu().length;
-    if (held > playground.nextGrab) {
+    if (floorPickCount > playground.nextGrab) {
       overGrabFail();
     }
   }
 }
 
 function update(deltaTime) {
-  // Level fail sequence: frozen world, flashing red, then restart.
+  // Level fail sequence: frozen world, flashing red, then restart — or,
+  // in Infinite mode, a Game Over screen after the freeze.
   if (gameState === "LEVEL_FAILED") {
     fail.timer -= deltaTime;
     // Flash pulses: full red at trigger, decaying as restart nears.
     fail.flash = Math.max(0, fail.timer / FAIL_FREEZE_TIME) *
       (0.55 + 0.45 * Math.sin(performance.now() / 90));
     if (fail.timer <= 0) {
-      restartLevel();
+      if (infiniteMode) {
+        // Infinite run over: back to the menu via the Game Over screen.
+        infiniteMode = false;
+        setState("GAME_OVER");
+      } else {
+        restartLevel();
+      }
     }
     return;
   }
@@ -283,13 +322,30 @@ function update(deltaTime) {
   updateBatu(deltaTime);
   updateParticles(deltaTime);
 
+  // Win check (levels only): the stage is cleared once every batu is
+  // held in the palm. In Infinite mode this chains into a new random
+  // level with an Encik congrats; in normal level mode it re-runs the
+  // level (no end-screen flow exists yet for single levels).
+  if (activeLevel !== null && batu.length > 0 && heldBatu().length === batu.length) {
+    onLevelWin();
+  }
+
   // Idle watch (levels only): if the player hasn't acted in a while,
   // Encik repeats the tutorial. Any input re-arms the timer.
   if (activeLevel !== null) {
     idleTime += deltaTime;
     if (idleTime >= ENCIK_IDLE_REPEAT) {
       idleTime = 0;
-      encikTeach(ENCIK_TUTORIAL_SATU.map((l) => ({ ...l })));
+      const levelName = LEVEL_NAMES[activeLevel] || `Level ${activeLevel}`;
+      encikTeach([
+        {
+          text: (LEVELS[activeLevel] && LEVELS[activeLevel].tutorial) ||
+            ENCIK_TUTORIAL_FALLBACK[0].text.replace("{level}", levelName),
+          pose: ENCIK_SPRITES[2],
+          holdAfter: 5000,
+        },
+        { text: ENCIK_TUTORIAL_FALLBACK[1].text, pose: ENCIK_SPRITES[1] },
+      ]);
     }
   }
 }
@@ -299,6 +355,18 @@ function update(deltaTime) {
 let idleTime = 0;
 
 /* ---------- Level fail / restart ---------- */
+
+// All batu on the palm: the level is cleared. Infinite mode chains a
+// new random level with an Encik congrats; normal levels just restart
+// the same stage for now.
+function onLevelWin() {
+  idleTime = 0;
+  if (infiniteMode) {
+    startInfiniteRound(true);
+  } else {
+    startLevel(activeLevel);
+  }
+}
 
 // Kick off the fail sequence: freeze everything, flash red, restart.
 // Encik also delivers the fail advice immediately.
@@ -321,6 +389,16 @@ function overGrabFail() {
   encikTeach([{ text: ENCIK_ADVICE_OVERGRAB, pose: ENCIK_SPRITES[0] }]);
 }
 
+// Knocked-stone fail (official rule): touching any other stone on the
+// floor while picking fails the attempt.
+function knockedFail() {
+  if (gameState !== "PLAYING") return;
+  gameState = "LEVEL_FAILED";
+  fail.timer = FAIL_FREEZE_TIME;
+  fail.flash = 1;
+  encikTeach([{ text: ENCIK_ADVICE_KNOCK, pose: ENCIK_SPRITES[0] }]);
+}
+
 // Re-run the current level from a clean board.
 function restartLevel() {
   if (activeLevel === null) {
@@ -336,6 +414,7 @@ function resetGame() {
   spawnBatu(batu.length || BATU_COUNT);
   spaceHeld = false;
   particles = [];
+  floorPickCount = 0;
   setMeterActive(false);
   meter.value = 0;
   hand.mode = "open";
