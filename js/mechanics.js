@@ -1,0 +1,356 @@
+"use strict";
+
+/* ============================================================
+ * mechanics.js — the game rules and physics
+ *
+ * Grabbing, pickup, throwing (volleys + strength meter), catching,
+ * level fail/restart, and the per-frame update() entry point.
+ * ============================================================ */
+
+/* ---------- Pickup / throw / catch ---------- */
+
+function pickUp(b) {
+  b.state = "inHand";
+  // Claim the first free palm slot so batu stay spread out and countable.
+  // Exclude b itself: its stale slot from a previous hold would pollute
+  // the set, make every slot look taken, and drop it onto occupied slot 0.
+  const used = new Set(
+    batu.filter((o) => o !== b && o.state === "inHand").map((o) => o.slot)
+  );
+  b.slot = HOLD_SLOTS.findIndex((_, i) => !used.has(i));
+  if (b.slot === -1) b.slot = 0; // more batu than slots — share the centre
+  // Random orientation every time it lands on the palm.
+  b.rotation = Math.random() * Math.PI * 2;
+  b.spinSpeed = 0;
+}
+
+function heldBatu() {
+  return batu.filter((b) => b.state === "inHand");
+}
+
+function stuckBatu() {
+  return batu.filter((b) => b.state === "stuck");
+}
+
+// Release of a held click: every stuck batu is swallowed into the palm.
+function releaseGrab() {
+  for (const b of batu) {
+    if (b.state === "stuck") pickUp(b);
+  }
+  hand.mode = "closed";
+  hand.closeTimer = HOLD_CLOSE_DURATION;
+}
+
+function throwBatu() {
+  setMeterActive(false);
+  const held = heldBatu();
+  if (held.length === 0) return;
+
+  // Throw up to playground.toss batu at once (fewer if the palm is
+  // running low) — the most recently placed stones go first. All batu
+  // in one volley share a base direction, so they fan out like a
+  // shotgun blast instead of flying apart in opposite directions.
+  const tossCount = Math.min(playground.toss, held.length);
+  const baseAngle = Math.random() * Math.PI * 2;
+  for (let i = 0; i < tossCount; i++) {
+    throwOneBatu(held[held.length - 1 - i], baseAngle);
+  }
+}
+
+function throwOneBatu(b, baseAngle) {
+  // Slight per-batu strength deviation within a volley: different
+  // peaks -> different fall times -> staggered arrivals at the catch
+  // window, instead of everything demanding a simultaneous catch.
+  const strength = clamp(
+    Math.max(0.08, meter.value) + (Math.random() * 2 - 1) * VOLLEY_STRENGTH_JITTER,
+    0.08,
+    1
+  );
+
+  // Throw height (z peak) grows with throw strength.
+  const zPeak = THROW_HEIGHT_MIN + strength * (THROW_HEIGHT_MAX - THROW_HEIGHT_MIN);
+  // vz needed to reach zPeak: vz = sqrt(2 * g * h)
+  b.vz = Math.sqrt(2 * GRAVITY * zPeak);
+  b.flightTotal = (2 * b.vz) / GRAVITY; // time up + time down
+
+  // Landing scatter: a random point inside a circle whose radius is
+  // proportional to the throw strength. Scaled quadratically (off the
+  // MAX_SCATTER area) so inaccuracy grows sharply with power: a
+  // half-strength throw lands in a quarter of the area, full strength
+  // gets the whole thing.
+  const scatter = strength * strength * MAX_SCATTER;
+  const a = baseAngle + (Math.random() * 2 - 1) * VOLLEY_CONE;
+  const r = Math.sqrt(Math.random()) * scatter; // sqrt -> uniform over the disc
+  b.startX = hand.x;
+  b.startY = hand.y;
+  b.targetX = clamp(hand.x + Math.cos(a) * r, BATU_RADIUS, window.innerWidth - BATU_RADIUS);
+  b.targetY = clamp(hand.y + Math.sin(a) * r, BATU_RADIUS, window.innerHeight - BATU_RADIUS);
+  b.flightT = 0;
+  b.z = 0;
+  b.noCatchTimer = THROW_GRACE;
+  // Random spin direction and speed (rad/s) for the flight.
+  b.spinSpeed = (Math.random() * 2 - 1) * MAX_SPIN_SPEED;
+  b.state = "thrown";
+}
+
+/* ---------- Hitboxes and catchability ---------- */
+
+// Shared definition of "catchable right now": the visual glow and the
+// actual catch check both call this, so they can never disagree.
+function isCatchable(b) {
+  return (
+    hand.mode === "open" &&
+    b.noCatchTimer <= 0 &&
+    b.vz < 0 && // descending
+    b.z >= CATCH_MIN_Z &&
+    b.z <= CATCH_MAX_Z
+  );
+}
+
+function pointInHandHitbox(x, y) {
+  return (
+    Math.abs(x - hand.x) <= HAND_HITBOX_W / 2 &&
+    Math.abs(y - hand.y) <= HAND_HITBOX_H / 2
+  );
+}
+
+function pointInGrabHitbox(x, y) {
+  // Only the LEFT portion of the grab hitbox is sticky.
+  const zoneW = GRAB_HITBOX_W * STICK_ZONE_FRACTION;
+  const relX = x - hand.x;
+  return (
+    relX >= -GRAB_HITBOX_W / 2 && // left edge of the hitbox
+    relX <= -GRAB_HITBOX_W / 2 + zoneW && // ...up to the zone boundary
+    Math.abs(y - hand.y) <= GRAB_HITBOX_H / 2
+  );
+}
+
+function stickBatu(b) {
+  // Stick where it was touched, clamped inside the left sticky zone so
+  // a batu caught at the edge doesn't hang off the sprite.
+  const zoneW = GRAB_HITBOX_W * STICK_ZONE_FRACTION;
+  b.state = "stuck";
+  b.stickOffsetX = clamp(b.x - hand.x, -GRAB_HITBOX_W / 2, -GRAB_HITBOX_W / 2 + zoneW);
+  b.stickOffsetY = clamp(b.y - hand.y, -GRAB_HITBOX_H / 2, GRAB_HITBOX_H / 2);
+}
+
+/* ---------- Per-frame updates ---------- */
+
+function updateHand(deltaTime) {
+  // Exponential smoothing toward the cursor; frame-rate independent
+  // because deltaTime is measured in seconds.
+  const t = 1 - Math.exp(-HAND_FOLLOW_SPEED * deltaTime);
+  hand.x += (pointer.x - hand.x) * t;
+  hand.y += (pointer.y - hand.y) * t;
+
+  if (hand.mode === "closed") {
+    hand.closeTimer -= deltaTime;
+    if (hand.closeTimer <= 0) hand.mode = "open";
+  }
+}
+
+function updateCharge(deltaTime) {
+  if (!meter.active) return;
+  // Bail out (without throwing) if the palm was emptied mid-charge,
+  // e.g. the batu was grabbed away by another input path.
+  if (heldBatu().length === 0) {
+    setMeterActive(false);
+    return;
+  }
+
+  // The sweep accelerates the longer the player holds Space.
+  meter.holdTime += deltaTime;
+  const accel = METER_BASE_ACCEL + METER_ACCEL_GROWTH * meter.holdTime;
+  meter.vel += accel * deltaTime;
+  meter.value += meter.vel * deltaTime;
+
+  // The indicator STOPS at the maximum: holding to the end means a
+  // guaranteed full-strength throw, no bouncing back down.
+  if (meter.value >= 1) {
+    meter.value = 1;
+    meter.vel = 0;
+  }
+}
+
+function updateBatu(deltaTime) {
+  for (const b of batu) {
+    // Stuck batu ride along with the hand.
+    if (b.state === "stuck") {
+      b.x = hand.x + b.stickOffsetX;
+      b.y = hand.y + b.stickOffsetY;
+      b.z = 0;
+      b.vz = 0;
+      continue;
+    }
+
+    if (b.state !== "thrown") continue;
+
+    if (b.noCatchTimer > 0) b.noCatchTimer -= deltaTime;
+
+    // z physics: gravity pulls vz down, z rises then falls back to 0.
+    b.vz -= GRAVITY * deltaTime;
+    b.z += b.vz * deltaTime;
+    // Spin while airborne.
+    b.rotation += b.spinSpeed * deltaTime;
+
+    // (x, y) glide from the hand toward the landing target in sync
+    // with the flight time so the batu lands where the scatter chose.
+    b.flightT += deltaTime;
+    const progress = Math.min(b.flightT / b.flightTotal, 1);
+    b.x = b.startX + (b.targetX - b.startX) * progress;
+    b.y = b.startY + (b.targetY - b.startY) * progress;
+
+    if (b.z <= 0) {
+      // Dropped: uncaught batu settles on the ground at its landing spot,
+      // keeping the spin orientation it had when it touched down.
+      b.z = 0;
+      b.vz = 0;
+      b.x = b.targetX;
+      b.y = b.targetY;
+      b.spinSpeed = 0;
+      b.state = "ground";
+      spawnDust(b.x, b.y);
+
+      // Buah Satu rule: a thrown batu MUST be caught before it lands.
+      // In level mode, letting one hit the ground fails the attempt —
+      // freeze, flash red, restart. (The scramble launch at reset is
+      // exempt; it's marked below via scrambleGrace.)
+      if (activeLevel !== null && !scrambleGrace) {
+        triggerFail();
+      }
+    }
+  }
+  // Scramble-launch grace expires once every launched batu has touched
+  // down (or been caught) — after that, real throws must be caught.
+  if (scrambleGrace && !batu.some((b) => b.state === "thrown")) {
+    scrambleGrace = false;
+  }
+
+  // Grabbing: any ground batu swept by the thin grab hitbox sticks to
+  // the hand; thrown batu stick too once they fall low enough.
+  if (hand.mode === "grab") {
+    for (const b of batu) {
+      if (b.state === "ground" && pointInGrabHitbox(b.x, b.y)) {
+        stickBatu(b);
+      } else if (
+        b.state === "thrown" &&
+        b.noCatchTimer <= 0 &&
+        b.z <= STICK_MAX_Z &&
+        pointInGrabHitbox(b.x, b.y)
+      ) {
+        stickBatu(b);
+      }
+    }
+  }
+
+  // Catching: an OPEN hand catches a thrown batu that is catchable
+  // (descending, inside the z window, past the grace period) and whose
+  // (x, y) is inside the hand hitbox. See isCatchable() for the rules.
+  for (const b of batu) {
+    if (b.state !== "thrown") continue;
+    if (isCatchable(b) && pointInHandHitbox(b.x, b.y)) {
+      pickUp(b);
+    }
+  }
+}
+
+function update(deltaTime) {
+  // Level fail sequence: frozen world, flashing red, then restart.
+  if (gameState === "LEVEL_FAILED") {
+    fail.timer -= deltaTime;
+    // Flash pulses: full red at trigger, decaying as restart nears.
+    fail.flash = Math.max(0, fail.timer / FAIL_FREEZE_TIME) *
+      (0.55 + 0.45 * Math.sin(performance.now() / 90));
+    if (fail.timer <= 0) {
+      restartLevel();
+    }
+    return;
+  }
+
+  if (gameState !== "PLAYING") return;
+  updateHand(deltaTime);
+  updateCharge(deltaTime);
+  updateBatu(deltaTime);
+  updateParticles(deltaTime);
+}
+
+/* ---------- Level fail / restart ---------- */
+
+// Kick off the fail sequence: freeze everything, flash red, restart.
+function triggerFail() {
+  if (gameState !== "PLAYING") return; // already failing/elsewhere
+  gameState = "LEVEL_FAILED";
+  fail.timer = FAIL_FREEZE_TIME;
+  fail.flash = 1;
+}
+
+// Re-run the current level from a clean board.
+function restartLevel() {
+  if (activeLevel === null) {
+    setState("PLAYING"); // safety: no level? back to plain play
+    return;
+  }
+  startLevel(activeLevel);
+}
+
+/* ---------- Board reset / scramble ---------- */
+
+function resetGame() {
+  spawnBatu(batu.length || BATU_COUNT);
+  spaceHeld = false;
+  particles = [];
+  setMeterActive(false);
+  meter.value = 0;
+  hand.mode = "open";
+  hand.closeTimer = 0;
+
+  // Scramble: every batu is launched from the middle of the board in a
+  // random direction (fireworks-style), reusing the normal thrown
+  // flight so they spin, cast shadows, kick up dust on landing, and
+  // can even be caught mid-air on the way down.
+  scrambleGrace = true;
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  for (const b of batu) {
+    b.x = cx;
+    b.y = cy;
+    // Random height + direction per batu — no correlation wanted here.
+    const zPeak = 200 + Math.random() * 380;
+    b.vz = Math.sqrt(2 * GRAVITY * zPeak);
+    b.flightTotal = (2 * b.vz) / GRAVITY;
+    const a = Math.random() * Math.PI * 2;
+    const r = 150 + Math.random() * 300;
+    b.startX = cx;
+    b.startY = cy;
+    b.targetX = clamp(cx + Math.cos(a) * r, BATU_RADIUS, window.innerWidth - BATU_RADIUS);
+    b.targetY = clamp(cy + Math.sin(a) * r, BATU_RADIUS, window.innerHeight - BATU_RADIUS);
+    b.flightT = 0;
+    b.z = 0;
+    b.noCatchTimer = THROW_GRACE;
+    b.spinSpeed = (Math.random() * 2 - 1) * MAX_SPIN_SPEED;
+    b.rotation = Math.random() * Math.PI * 2;
+    b.state = "thrown";
+  }
+}
+
+/* ---------- Playground toolbar ---------- */
+
+// Playground toolbar: add/remove batu, clamped to board limits. Both
+// reset the board (all batu to the line) so counts stay predictable.
+function addBatu() {
+  resetGame();
+  spawnBatu(Math.min(batu.length + 2, BATU_MAX));
+  refreshToolbar();
+}
+
+function removeBatu() {
+  resetGame();
+  spawnBatu(Math.max(batu.length - 2, BATU_MIN));
+  refreshToolbar();
+}
+
+// Enable/disable the toolbar buttons at the board limits.
+function refreshToolbar() {
+  document.getElementById("btn-add-batu").disabled = batu.length >= BATU_MAX;
+  document.getElementById("btn-remove-batu").disabled = batu.length <= BATU_MIN;
+}

@@ -33,7 +33,7 @@
       <div id="encik-bubble" class="hidden">
         <p id="encik-text"></p>
       </div>
-      <img id="encik-sprite" src="assets/Huh.png" alt="">
+      <img id="encik-sprite" src="assets/characters/Huh.png" alt="">
     </div>
   </div>
 
@@ -78,6 +78,18 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
-  </body>
+  <!-- Scripts load in dependency order: config -> state -> assets ->
+       entities -> gameplay -> presentation -> main. Plain <script> tags
+       (not ES modules) so the game runs from file:// with no server. -->
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/batu.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/mechanics.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/backgrounds.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
 </html>
