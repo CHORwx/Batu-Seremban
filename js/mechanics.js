@@ -252,6 +252,16 @@ function updateBatu(deltaTime) {
       pickUp(b);
     }
   }
+
+  // Over-grab rule (levels only): picking up more batu than the level's
+  // nextGrab allows FAILS the attempt, same as dropping a thrown batu.
+  // Encik explains it in the fail moment (triggerFail delivers advice).
+  if (activeLevel !== null && gameState === "PLAYING") {
+    const held = heldBatu().length;
+    if (held > playground.nextGrab) {
+      overGrabFail();
+    }
+  }
 }
 
 function update(deltaTime) {
@@ -272,16 +282,43 @@ function update(deltaTime) {
   updateCharge(deltaTime);
   updateBatu(deltaTime);
   updateParticles(deltaTime);
+
+  // Idle watch (levels only): if the player hasn't acted in a while,
+  // Encik repeats the tutorial. Any input re-arms the timer.
+  if (activeLevel !== null) {
+    idleTime += deltaTime;
+    if (idleTime >= ENCIK_IDLE_REPEAT) {
+      idleTime = 0;
+      encikTeach(ENCIK_TUTORIAL_SATU.map((l) => ({ ...l })));
+    }
+  }
 }
+
+// Time since the player last did something meaningful (throw, grab,
+// release). Triggers the idle tutorial repeat in levels.
+let idleTime = 0;
 
 /* ---------- Level fail / restart ---------- */
 
 // Kick off the fail sequence: freeze everything, flash red, restart.
+// Encik also delivers the fail advice immediately.
 function triggerFail() {
   if (gameState !== "PLAYING") return; // already failing/elsewhere
   gameState = "LEVEL_FAILED";
   fail.timer = FAIL_FREEZE_TIME;
   fail.flash = 1;
+  encikTeach([{ text: ENCIK_ADVICE_DROP, pose: ENCIK_SPRITES[0] }]);
+}
+
+// Over-grab fail: same freeze-flash-restart as dropping a batu, but
+// with the over-grab advice. Only fires once per violation (the
+// frozen state naturally stops re-triggering).
+function overGrabFail() {
+  if (gameState !== "PLAYING") return;
+  gameState = "LEVEL_FAILED";
+  fail.timer = FAIL_FREEZE_TIME;
+  fail.flash = 1;
+  encikTeach([{ text: ENCIK_ADVICE_OVERGRAB, pose: ENCIK_SPRITES[0] }]);
 }
 
 // Re-run the current level from a clean board.

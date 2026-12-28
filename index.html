@@ -27,14 +27,17 @@
       </div>
     </div>
     <p class="menu-hint">Hold click to grab &bull; Space to charge a throw</p>
+  </div>
 
-    <!-- En. Encik, our menu mascot, with his speech bubble. -->
-    <div id="encik" aria-hidden="true">
-      <div id="encik-bubble" class="hidden">
-        <p id="encik-text"></p>
-      </div>
-      <img id="encik-sprite" src="assets/characters/Huh.png" alt="">
+  <!-- En. Encik, our mascot/tutor, with his speech bubble. Lives at body
+       level so he can appear on the menu AND in levels. Hidden state is
+       handled purely by the pop-out transform (translateY(100%)) via the
+       "visible" class — see style.css. -->
+  <div id="encik" aria-hidden="true">
+    <div id="encik-bubble" class="hidden">
+      <p id="encik-text"></p>
     </div>
+    <img id="encik-sprite" src="assets/characters/Huh.png" alt="">
   </div>
 
   <!-- Level selection overlay. -->

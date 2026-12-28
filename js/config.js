@@ -124,3 +124,18 @@ const ENCIK_SPRITES = [
 // Random jitter duration range (ms) each time he speaks.
 const ENCIK_SPEAK_MIN = 1000;
 const ENCIK_SPEAK_MAX = 2000;
+
+// Tutorial speech for Buah Satu (pose index into ENCIK_SPRITES:
+// 0 = Huh, 1 = Thumbs-up, 2 = Point). Line 1 holds ~5 s before line 2.
+const ENCIK_TUTORIAL_SATU = [
+  { text: "For buah satu, you have to throw one and catch one before the thrown batu lands", pose: ENCIK_SPRITES[2], holdAfter: 5000 },
+  { text: "Do this until all batu is in your hands", pose: ENCIK_SPRITES[1] },
+];
+
+// Fail advice (shown right when the rule is broken).
+const ENCIK_ADVICE_DROP = "Don't drop a thrown batu";
+const ENCIK_ADVICE_OVERGRAB = "Don't grab more than needed";
+
+// If the player is idle this long (s) in a level, Encik repeats the
+// tutorial speech.
+const ENCIK_IDLE_REPEAT = 12;

@@ -33,6 +33,10 @@ function startLevel(n) {
   playground.nextDrop = 0; // 0 renders as "-" in level 1
   resetGame();
   setState("PLAYING");
+  idleTime = 0;
+  // Encik pops out to teach the rules on every level entry (and after
+  // every fail-restart, since restartLevel() routes through here).
+  encikTeach(ENCIK_TUTORIAL_SATU.map((l) => ({ ...l })));
 }
 
 /* ---------- Init ---------- */

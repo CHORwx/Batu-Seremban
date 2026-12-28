@@ -117,6 +117,12 @@ function setState(state) {
   canvas.style.cursor = inGame ? "none" : "default";
   // Re-render tracker values — they depend on the active mode.
   updateTrackerDisplay();
-  // En. Encik greets us anew each time the menu is (re)loaded.
-  if (state === "MENU") encikSpeak();
+  // En. Encik: greets on the menu, stays hidden in Playground and on
+  // the level-select screen. (Level tutorials are fired by startLevel.)
+  // He lives bottom-right in every scene; the tracker owns bottom-left.
+  if (state === "MENU") {
+    encikSpeak();
+  } else if (state === "LEVELS" || (state === "PLAYING" && activeLevel === null)) {
+    encikHide();
+  }
 }

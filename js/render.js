@@ -164,9 +164,56 @@ function render() {
   drawChargeMeter();
   drawParticles();
 
+  // Encik transparency: fade when blocking the strength meter or when
+  // the player's hand approaches / enters his box.
+  updateEncikDimming();
+
   // Level fail: red flash washes over the frozen world.
   if (gameState === "LEVEL_FAILED" && fail.flash > 0) {
     ctx.fillStyle = `rgba(200, 30, 30, ${Math.min(fail.flash, 1) * 0.5})`;
     ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
   }
+}
+
+// Meter geometry mirrors drawChargeMeter (minus the shake, which the
+// player doesn't need to read precisely).
+const METER_W = 150, METER_H = 16;
+
+// Hand-proximity fade: fully opaque until the hand is within
+// HAND_FADE_RANGE px of Encik's box, then ramps to ENCIK_MIN_OPACITY
+// as it reaches/enters the box.
+const HAND_FADE_RANGE = 120;
+const ENCIK_MIN_OPACITY = 0.35;
+
+function updateEncikDimming() {
+  const encikEl = document.getElementById("encik");
+  if (!encikEl.classList.contains("visible")) return;
+
+  let opacity = 1;
+
+  // 1) Meter blocking: fixed heavy dim while charging on top of him.
+  if (meter.active) {
+    const mx = hand.x - METER_W / 2;
+    const my = hand.y - HAND_SIZE * 0.68;
+    const rect = encikEl.getBoundingClientRect();
+    const overlaps =
+      rect.left < mx + METER_W &&
+      rect.right > mx &&
+      rect.top < my + METER_H &&
+      rect.bottom > my;
+    if (overlaps) opacity = Math.min(opacity, 0.25);
+  }
+
+  // 2) Hand proximity: distance from the hand (centre) to Encik's box.
+  //    Distance 0 (inside) -> ENCIK_MIN_OPACITY; HAND_FADE_RANGE -> 1.
+  const rect = encikEl.getBoundingClientRect();
+  const dx = Math.max(rect.left - hand.x, 0, hand.x - rect.right);
+  const dy = Math.max(rect.top - hand.y, 0, hand.y - rect.bottom);
+  const dist = Math.hypot(dx, dy);
+  const t = Math.min(dist / HAND_FADE_RANGE, 1);
+  opacity = Math.min(opacity, ENCIK_MIN_OPACITY + (1 - ENCIK_MIN_OPACITY) * t);
+
+  encikEl.style.opacity = opacity.toFixed(2);
+  // Keep the CSS class out of this path — inline style is authoritative.
+  encikEl.classList.remove("dimmed");
 }

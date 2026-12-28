@@ -27,6 +27,7 @@ window.addEventListener("touchstart", (e) => {
 window.addEventListener("pointerdown", (e) => {
   if (gameState !== "PLAYING") return;
   onPointerMove(e.clientX, e.clientY);
+  idleTime = 0; // player acted — re-arm the idle tutorial timer
   if (hand.mode === "open") hand.mode = "grab";
 });
 
@@ -35,6 +36,7 @@ window.addEventListener("pointerdown", (e) => {
 window.addEventListener("pointerup", (e) => {
   if (gameState !== "PLAYING") return;
   onPointerMove(e.clientX, e.clientY);
+  idleTime = 0;
   if (hand.mode === "grab") releaseGrab();
 });
 
@@ -44,6 +46,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault(); // stop the page from scrolling
     if (!e.repeat) {
       spaceHeld = true;
+      idleTime = 0;
       // Start a fresh sweep each time charging begins.
       setMeterActive(heldBatu().length > 0);
       meter.value = 0;
