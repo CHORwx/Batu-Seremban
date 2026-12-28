@@ -19,19 +19,39 @@
 
 /* ---------- Game state ---------- */
 
-let gameState = "MENU"; // "MENU" | "PLAYING" (Playground)
+let gameState = "MENU"; // "MENU" | "LEVELS" | "PLAYING" | "LEVEL_FAILED"
 
-// Playground tracker values — level modes will set these programmatically.
+// Active level mode (null in playground); drives tracker values.
+let activeLevel = null;
+
+// Level fail sequence: triggered when a level rule is broken (e.g. a
+// thrown batu is not caught in time). Freezes the game, flashes red,
+// then restarts the level.
+const FAIL_FREEZE_TIME = 1.2; // s of frozen red flash before restart
+const fail = {
+  timer: 0, // > 0 while the fail sequence is running
+  flash: 0, // 0..1 red overlay intensity
+};
+
+// True while the level-reset scramble launch is still airborne — those
+// batu are not "your throw", so them landing is not a rule violation.
+let scrambleGrace = false;
+
+// Play/level tracker values — level modes will set these programmatically.
+// nextDrop: stones to set down this turn (Buah Lima: toss 1 holding 4,
+// drop those 4, catch the falling one; toss again and sweep all 4 up).
 const playground = {
   toss: 1, // batu tossed per space release
   nextGrab: 1, // batu the player must grab after tossing
+  nextDrop: 4, // batu to set down this turn (Buah Lima sequence)
 };
 
-// Plain numeric label. (The Buah Tiga "X OR Y" convention is unused in
-// the playground — rules don't matter there — and will return when
-// level modes are implemented.)
+// Plain numeric label. 0 means "not applicable" and renders as "-".
+// (The Buah Tiga "X OR Y" convention is unused in the playground —
+// rules don't matter there — and will return when level modes are
+// implemented.)
 function countLabel(n) {
-  return String(n);
+  return n === 0 ? "-" : String(n);
 }
 
 // The strength meter is canvas-drawn but the toolbar is HTML above the
@@ -45,15 +65,72 @@ function setMeterActive(active) {
 
 function updateTrackerDisplay() {
   document.getElementById("toss-value").textContent = countLabel(playground.toss);
-  document.getElementById("grab-value").textContent = countLabel(playground.nextGrab);
+  // In playground the grab/drop trackers are meaningless (rule-free);
+  // in level modes they show the level's requirements.
+  const freePlay = gameState === "PLAYING" && activeLevel === null;
+  const dash = freePlay ? "-" : null;
+  document.getElementById("grab-value").textContent =
+    dash ?? countLabel(playground.nextGrab);
+  document.getElementById("drop-value").textContent =
+    dash ?? countLabel(playground.nextDrop);
 }
 
 function setState(state) {
   gameState = state;
   document.getElementById("menu-screen").classList.toggle("hidden", state !== "MENU");
+  document.getElementById("levels-screen").classList.toggle("hidden", state !== "LEVELS");
   document.getElementById("playground-ui").classList.toggle("hidden", state !== "PLAYING");
+  // HUD tracker + toolbar show in every play mode; the player-tunable
+  // toss stepper is playground-only (levels set it programmatically).
+  const inGame = state === "PLAYING" || state === "LEVEL_FAILED";
+  document.getElementById("tracker").classList.toggle("hidden", !inGame);
+  document.getElementById("row-toss").classList.toggle("hidden", !(inGame && activeLevel === null));
   // The hand-cursor only makes sense while playing.
-  canvas.style.cursor = state === "PLAYING" ? "none" : "default";
+  canvas.style.cursor = inGame ? "none" : "default";
+  // Re-render tracker values — they depend on the active mode.
+  updateTrackerDisplay();
+  // En. Encik greets us anew each time the menu is (re)loaded.
+  if (state === "MENU") encikSpeak();
+}
+
+/* ---------- En. Encik (menu mascot) ---------- */
+
+const ENCIK_LINES = [
+  "This is W game come play",
+  "If you win i give 10 robux",
+  "why my water bill so expesive this month bruh",
+  "i bought all the batu seremban for only RM99",
+];
+
+const ENCIK_SPRITES = ["assets/Huh.png", "assets/Thumbs-up.png", "assets/Point.png"];
+// Random jitter duration range (ms) each time he speaks.
+const ENCIK_SPEAK_MIN = 1000;
+const ENCIK_SPEAK_MAX = 2000;
+
+// Timer handle so re-entering the menu mid-speech restarts cleanly.
+let encikTimer = null;
+
+function encikSpeak() {
+  const encik = document.getElementById("encik");
+  const bubble = document.getElementById("encik-bubble");
+  const text = document.getElementById("encik-text");
+  const sprite = document.getElementById("encik-sprite");
+
+  // Fresh random line + a different random pose each visit.
+  const line = ENCIK_LINES[Math.floor(Math.random() * ENCIK_LINES.length)];
+  const spriteSrc = ENCIK_SPRITES[Math.floor(Math.random() * ENCIK_SPRITES.length)];
+  text.textContent = line;
+  sprite.src = spriteSrc;
+
+  bubble.classList.remove("hidden");
+  encik.classList.add("speaking");
+
+  clearTimeout(encikTimer);
+  const speakTime = ENCIK_SPEAK_MIN + Math.random() * (ENCIK_SPEAK_MAX - ENCIK_SPEAK_MIN);
+  encikTimer = setTimeout(() => {
+    // He stops jittering but the bubble stays until the next visit.
+    encik.classList.remove("speaking");
+  }, speakTime);
 }
 
 /* ---------- Tunable constants ---------- */
@@ -615,7 +692,21 @@ function updateBatu(deltaTime) {
       b.spinSpeed = 0;
       b.state = "ground";
       spawnDust(b.x, b.y);
+
+      // Buah Satu rule: a thrown batu MUST be caught before it lands.
+      // In level mode, letting one hit the ground fails the attempt —
+      // freeze, flash red, restart. (The scramble launch at reset is
+      // exempt; it's marked below via scrambleGrace.)
+      if (activeLevel !== null && !scrambleGrace) {
+        triggerFail();
+      }
     }
+  }
+
+  // Scramble-launch grace expires once every launched batu has touched
+  // down (or been caught) — after that, real throws must be caught.
+  if (scrambleGrace && !batu.some((b) => b.state === "thrown")) {
+    scrambleGrace = false;
   }
 
   // Grabbing: any ground batu swept by the thin grab hitbox sticks to
@@ -647,11 +738,40 @@ function updateBatu(deltaTime) {
 }
 
 function update(deltaTime) {
+  // Level fail sequence: frozen world, flashing red, then restart.
+  if (gameState === "LEVEL_FAILED") {
+    fail.timer -= deltaTime;
+    // Flash pulses: full red at trigger, decaying as restart nears.
+    fail.flash = Math.max(0, fail.timer / FAIL_FREEZE_TIME) *
+      (0.55 + 0.45 * Math.sin(performance.now() / 90));
+    if (fail.timer <= 0) {
+      restartLevel();
+    }
+    return;
+  }
+
   if (gameState !== "PLAYING") return;
   updateHand(deltaTime);
   updateCharge(deltaTime);
   updateBatu(deltaTime);
   updateParticles(deltaTime);
+}
+
+// Kick off the fail sequence: freeze everything, flash red, restart.
+function triggerFail() {
+  if (gameState !== "PLAYING") return; // already failing/elsewhere
+  gameState = "LEVEL_FAILED";
+  fail.timer = FAIL_FREEZE_TIME;
+  fail.flash = 1;
+}
+
+// Re-run the current level from a clean board.
+function restartLevel() {
+  if (activeLevel === null) {
+    setState("PLAYING"); // safety: no level? back to plain play
+    return;
+  }
+  startLevel(activeLevel);
 }
 
 function resetGame() {
@@ -667,6 +787,7 @@ function resetGame() {
   // random direction (fireworks-style), reusing the normal thrown
   // flight so they spin, cast shadows, kick up dust on landing, and
   // can even be caught mid-air on the way down.
+  scrambleGrace = true;
   const cx = window.innerWidth / 2;
   const cy = window.innerHeight / 2;
   for (const b of batu) {
@@ -979,8 +1100,8 @@ function drawChargeMeter() {
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-  if (gameState === "MENU") {
-    // Blurred kampung scene behind the HTML menu overlay.
+  if (gameState === "MENU" || gameState === "LEVELS") {
+    // Blurred kampung scene behind the HTML menu/level-select overlays.
     drawKampungBackground();
     return;
   }
@@ -1005,6 +1126,12 @@ function render() {
 
   drawChargeMeter();
   drawParticles();
+
+  // Level fail: red flash washes over the frozen world.
+  if (gameState === "LEVEL_FAILED" && fail.flash > 0) {
+    ctx.fillStyle = `rgba(200, 30, 30, ${Math.min(fail.flash, 1) * 0.5})`;
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+  }
 }
 
 /* ---------- Main loop ---------- */
@@ -1024,6 +1151,17 @@ function gameLoop(now) {
 
 /* ---------- Init ---------- */
 
+// Start a level: sets the tracker requirements for its buah stage.
+// Only Buah Satu exists for now — later levels get their own configs.
+function startLevel(n) {
+  activeLevel = n;
+  playground.toss = 1;
+  playground.nextGrab = 1;
+  playground.nextDrop = 0; // 0 renders as "-" in level 1
+  resetGame();
+  setState("PLAYING");
+}
+
 function init() {
   pointer.x = window.innerWidth / 2;
   pointer.y = window.innerHeight / 2;
@@ -1033,10 +1171,21 @@ function init() {
   refreshToolbar();
   updateTrackerDisplay();
 
-  // Menu: Playground starts the free-play mode; other modes come later.
+  // Menu: Playground starts the free-play mode; Levels opens level
+  // selection; other modes come later.
   document.getElementById("btn-playground").addEventListener("click", () => {
+    activeLevel = null;
     resetGame();
     setState("PLAYING");
+  });
+  document.getElementById("btn-levels").addEventListener("click", () => {
+    setState("LEVELS");
+  });
+  document.getElementById("btn-levels-back").addEventListener("click", () => {
+    setState("MENU");
+  });
+  document.querySelectorAll(".level-btn[data-level]").forEach((btn) => {
+    btn.addEventListener("click", () => startLevel(Number(btn.dataset.level)));
   });
 
   // Playground toolbar.
@@ -1047,9 +1196,9 @@ function init() {
   });
 
   // Toss stepper: player-tunable toss count in Playground mode.
-  // Range 1..3 (displayed as 1 OR 3 at the top) per Buah Tiga rules.
+  // Range 1..5 — the playground is rule-free.
   document.getElementById("toss-inc").addEventListener("click", () => {
-    playground.toss = Math.min(playground.toss + 1, 3);
+    playground.toss = Math.min(playground.toss + 1, 5);
     updateTrackerDisplay();
   });
   document.getElementById("toss-dec").addEventListener("click", () => {

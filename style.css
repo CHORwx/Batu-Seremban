@@ -149,6 +149,58 @@ body {
   opacity: 0.9;
 }
 
+/* ---------- Level selection ---------- */
+
+.panel-title {
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  font-weight: 700;
+  color: var(--brown-text);
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Level buttons fill the panel width; locked ones grey out. */
+.level-grid {
+  gap: 10px;
+}
+
+.level-btn {
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--brown-text);
+  background: linear-gradient(180deg, var(--yellow-hover), var(--yellow));
+  border: 5px solid var(--wood-dark);
+  border-radius: 12px;
+  padding: 10px 20px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--yellow-dark), 0 8px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+
+.level-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.level-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--yellow-dark), 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.level-btn:focus-visible {
+  outline: 3px solid var(--yellow-hover);
+  outline-offset: 3px;
+}
+
+.level-btn:disabled {
+  filter: saturate(0.5) brightness(0.85);
+  cursor: not-allowed;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+}
+
 /* ---------- Playground in-game UI ---------- */
 
 #playground-ui {
@@ -218,15 +270,27 @@ body {
   outline-offset: 2px;
 }
 
-/* Toss/grab tracker at the bottom right. */
+/* ---------- In-game HUD tracker (all play modes) ---------- */
+
 #tracker {
-  position: absolute;
+  position: fixed;
   right: 20px;
   bottom: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: flex-end;
+  pointer-events: none; /* canvas gets the clicks… */
+  z-index: 6;
+}
+
+#tracker.hidden {
+  display: none;
+}
+
+/* …except on the stepper buttons, which stay clickable. */
+#tracker button {
+  pointer-events: auto;
 }
 
 .tracker-row {
@@ -288,5 +352,89 @@ body {
   .menu-btn:active {
     transition: none;
     transform: none;
+  }
+}
+
+/* ---------- En. Encik (menu mascot) ---------- */
+
+/* Bottom-right mascot; sized to sit beside the UI, never under it. */
+#encik {
+  position: absolute;
+  right: 0px;
+  bottom: 0px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none; /* decorative — never blocks UI clicks */
+}
+
+#encik-sprite {
+  width: 400px;
+  height: auto;
+  display: block;
+  /* Only jitter while "speaking" (class toggled from script.js). */
+}
+
+#encik.speaking #encik-sprite {
+  animation: encik-jitter 0.18s infinite;
+}
+
+@keyframes encik-jitter {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+/* Cartoon speech bubble above the sprite. */
+#encik-bubble {
+  position: relative;
+  transform: translate(-50px, 100px);
+  background: #fffbe8;
+  border: 5px solid var(--wood-dark);
+  border-radius: 18px;
+  padding: 14px 18px;
+  max-width: 360px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+#encik-bubble::after {
+  /* Tail pointing down toward Encik. */
+  content: "";
+  position: absolute;
+  bottom: -16px;
+  right: 28px;
+  border-width: 16px 12px 0;
+  border-style: solid;
+  border-color: var(--wood-dark) transparent transparent;
+}
+
+#encik-bubble::before {
+  /* Inner white tail layered over the border tail. */
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  right: 31px;
+  border-width: 12px 8px 0;
+  border-style: solid;
+  border-color: #fffbe8 transparent transparent;
+}
+
+#encik-bubble.hidden {
+  display: none;
+}
+
+#encik-text {
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--brown-text);
+  line-height: 1.35;
+}
+
+/* Reduced motion: keep him steady while the bubble still shows. */
+@media (prefers-reduced-motion: reduce) {
+  #encik.speaking #encik-sprite {
+    animation: none;
   }
 }
