@@ -276,6 +276,12 @@ body {
   outline-offset: 2px;
 }
 
+/* Hidden state for toolbar buttons (e.g. add/remove in level modes,
+ * where the board size is fixed by the level). */
+.pg-btn.hidden {
+  display: none;
+}
+
 /* ---------- In-game HUD tracker (all play modes) ---------- */
 
 #tracker {

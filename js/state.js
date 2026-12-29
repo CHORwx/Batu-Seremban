@@ -112,6 +112,11 @@ function setState(state) {
   // play mode (including an Infinite run's GAME_OVER moment).
   const inGameForToolbar = state === "PLAYING" || state === "LEVEL_FAILED";
   document.getElementById("playground-ui").classList.toggle("hidden", !inGameForToolbar);
+  // Add/remove batu is a Playground-only tool — board size is fixed by
+  // the level in level modes. The Back button stays for both.
+  const inLevel = activeLevel !== null;
+  document.getElementById("btn-add-batu").classList.toggle("hidden", inLevel);
+  document.getElementById("btn-remove-batu").classList.toggle("hidden", inLevel);
   // HUD tracker + toolbar show in every play mode; the player-tunable
   // toss stepper is playground-only (levels set it programmatically).
   const inGame = state === "PLAYING" || state === "LEVEL_FAILED";

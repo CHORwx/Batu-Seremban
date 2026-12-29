@@ -105,8 +105,12 @@ function throwOneBatu(b, baseAngle) {
 
 // Shared definition of "catchable right now": the visual glow and the
 // actual catch check both call this, so they can never disagree.
+// Scramble-launched batu are never catchable — the grace flag covers
+// their entire flight, so the hand can't accidentally snatch one while
+// the board is being set up.
 function isCatchable(b) {
   return (
+    !scrambleGrace &&
     hand.mode === "open" &&
     b.noCatchTimer <= 0 &&
     b.vz < 0 && // descending
@@ -266,6 +270,7 @@ function updateBatu(deltaTime) {
         knockedFail();
       } else if (
         b.state === "thrown" &&
+        !scrambleGrace && // scramble batu can't be snatched mid-air
         b.noCatchTimer <= 0 &&
         b.z <= STICK_MAX_Z &&
         pointInGrabHitbox(b.x, b.y)
@@ -342,7 +347,6 @@ function update(deltaTime) {
           text: (LEVELS[activeLevel] && LEVELS[activeLevel].tutorial) ||
             ENCIK_TUTORIAL_FALLBACK[0].text.replace("{level}", levelName),
           pose: ENCIK_SPRITES[2],
-          holdAfter: 5000,
         },
         { text: ENCIK_TUTORIAL_FALLBACK[1].text, pose: ENCIK_SPRITES[1] },
       ]);

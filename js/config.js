@@ -145,15 +145,23 @@ const ENCIK_LINES = [
   "If you win i give 10 robux",
   "why my water bill so expesive this month bruh",
   "i bought all the batu seremban for only RM99",
+  "wait did I push it to github",
+  "ishowspeed is in KL??",
 ];
 const ENCIK_SPRITES = [
   "assets/characters/Huh.png",
   "assets/characters/Thumbs-up.png",
   "assets/characters/Point.png",
 ];
-// Random jitter duration range (ms) each time he speaks.
-const ENCIK_SPEAK_MIN = 1000;
-const ENCIK_SPEAK_MAX = 2000;
+// Level speech: every line shows for exactly this long (ms), no
+// matter the text length.
+const ENCIK_LINE_TIME = 3000;
+
+// Menu speech rhythm: he SPEAKS (jittering) for 2 s, pauses silently
+// for 3 s (staying visible, bubble hidden), then moves to the next
+// line — forever.
+const ENCIK_MENU_SPEAK_TIME = 2000;
+const ENCIK_MENU_PAUSE_TIME = 3000;
 
 // Fail advice (shown right when the rule is broken).
 const ENCIK_ADVICE_DROP = "Don't drop a thrown batu";
@@ -162,18 +170,18 @@ const ENCIK_ADVICE_KNOCK = "Don't touch the other stones while picking";
 
 // Infinite mode announcements. {level} is replaced with the buah name.
 const ENCIK_INFINITE_START = [
-  { text: "Infinite mode! {level} — throw, pick up, and catch before the stone lands", pose: ENCIK_SPRITES[2], holdAfter: 5000 },
+  { text: "Infinite mode! {level} — throw, pick up, and catch before the stone lands", pose: ENCIK_SPRITES[2] },
   { text: "Pass it and I'll pick the next level for you", pose: ENCIK_SPRITES[1] },
 ];
 const ENCIK_INFINITE_CONGRATS = [
-  { text: "Nice! {level} cleared", pose: ENCIK_SPRITES[1], holdAfter: 4000 },
+  { text: "Nice! {level} cleared", pose: ENCIK_SPRITES[1] },
   { text: "Next up: {level} — good luck!", pose: ENCIK_SPRITES[2] },
 ];
 
 // Level tutorial fallback: per-level text comes from LEVELS[n].tutorial;
 // this is used if a level config omits it.
 const ENCIK_TUTORIAL_FALLBACK = [
-  { text: "{level}: throw one stone, pick up your stones, then catch the falling one", pose: ENCIK_SPRITES[2], holdAfter: 5000 },
+  { text: "{level}: throw one stone, pick up your stones, then catch the falling one", pose: ENCIK_SPRITES[2] },
   { text: "Don't drop it and don't touch the other stones while picking", pose: ENCIK_SPRITES[1] },
 ];
 

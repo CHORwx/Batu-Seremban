@@ -38,16 +38,18 @@ function startLevel(n) {
   idleTime = 0;
   // Line 1 is the level-specific rule text; line 2 is the shared goal.
   encikTeach([
-    { text: rules.tutorial || ENCIK_TUTORIAL_FALLBACK[0].text.replace("{level}", LEVEL_NAMES[n] || `Level ${n}`), pose: ENCIK_SPRITES[2], holdAfter: 5000 },
+    { text: rules.tutorial || ENCIK_TUTORIAL_FALLBACK[0].text.replace("{level}", LEVEL_NAMES[n] || `Level ${n}`), pose: ENCIK_SPRITES[2] },
     { text: ENCIK_TUTORIAL_FALLBACK[1].text, pose: ENCIK_SPRITES[1] },
   ]);
 }
 
 /* ---------- Infinite mode ---------- */
 
-// Levels with configured rules, for the random pool.
+// Levels with configured rules, for the random pool. Null entries
+// (buah stages not yet implemented) are excluded — LEVELS[n].toss
+// would crash the round startup if picked.
 function configuredLevels() {
-  return Object.keys(LEVELS).map(Number);
+  return Object.keys(LEVELS).map(Number).filter((n) => LEVELS[n] !== null);
 }
 
 // One Infinite round: pick a random level from the pool, announce it
