@@ -152,10 +152,10 @@ const INFINITE_SCORE_MAX = 100; // points for an instant clear
 /* ---------- En. Encik (menu mascot) ---------- */
 
 const ENCIK_LINES = [
-  "This is W game come play",
+  "Help me find bugs",
   "If you win i give 10 robux",
-  "why my water bill so expesive this month bruh",
-  "i bought all the batu seremban for only RM99",
+  "why my water bill so expensive this month...",
+  "I bought all the batu seremban for only RM99",
   "wait did I push it to github",
   "ishowspeed went to my hometown??",
 ];
