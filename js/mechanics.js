@@ -165,10 +165,14 @@ function updateHand(deltaTime) {
   hand.x += (pointer.x - hand.x) * t;
   hand.y += (pointer.y - hand.y) * t;
 
+  const prevMode = hand.mode;
   if (hand.mode === "closed") {
     hand.closeTimer -= deltaTime;
     if (hand.closeTimer <= 0) hand.mode = "open";
   }
+  // Mode transitions (grab start/release/opening) re-evaluate whether
+  // the toolbar should be ducked out of the way.
+  if (prevMode !== hand.mode) refreshToolbarDucking();
 }
 
 function updateCharge(deltaTime) {
@@ -311,8 +315,10 @@ function update(deltaTime) {
       (0.55 + 0.45 * Math.sin(performance.now() / 90));
     if (fail.timer <= 0) {
       if (infiniteMode) {
-        // Infinite run over: back to the menu via the Game Over screen.
+        // Infinite run over: show the final score on the Game Over
+        // screen. Try Again restarts the run; the menu button exits.
         infiniteMode = false;
+        updateGameOverDisplay();
         setState("GAME_OVER");
       } else {
         restartLevel();
@@ -360,15 +366,23 @@ let idleTime = 0;
 
 /* ---------- Level fail / restart ---------- */
 
-// All batu on the palm: the level is cleared. Infinite mode chains a
-// new random level with an Encik congrats; normal levels just restart
-// the same stage for now.
+// All batu on the palm: the level is cleared. Infinite mode scores the
+// clear (ceiling minus elapsed seconds) and chains a new random level
+// with an Encik congrats; normal levels show the Finished screen.
 function onLevelWin() {
   idleTime = 0;
   if (infiniteMode) {
+    // Score: max(0, INFINITE_SCORE_MAX - seconds this level took).
+    const elapsed = (performance.now() - score.levelStartTime) / 1000;
+    const award = Math.max(0, Math.round(INFINITE_SCORE_MAX - elapsed));
+    score.total += award;
     startInfiniteRound(true);
   } else {
-    startLevel(activeLevel);
+    // Levels-screen victory: freeze the world and show the options.
+    document.getElementById("finished-level-name").textContent =
+      LEVEL_NAMES[activeLevel] || `Level ${activeLevel}`;
+    encikHide();
+    setState("LEVEL_FINISHED");
   }
 }
 

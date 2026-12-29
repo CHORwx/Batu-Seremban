@@ -33,6 +33,7 @@ function startLevel(n) {
   playground.toss = rules.toss;
   playground.nextGrab = rules.nextGrab;
   playground.nextDrop = rules.nextDrop;
+  resetsLeft = RESETS_MAX; // fresh attempt, fresh reset allowance
   resetGame();
   setState("PLAYING");
   idleTime = 0;
@@ -65,9 +66,12 @@ function startInfiniteRound(congrats) {
   playground.toss = rules.toss;
   playground.nextGrab = rules.nextGrab;
   playground.nextDrop = rules.nextDrop;
+  resetsLeft = RESETS_MAX; // fresh round, fresh reset allowance
   resetGame();
   setState("PLAYING");
   idleTime = 0;
+  // Level timer starts now — the clear award decays with elapsed time.
+  score.levelStartTime = performance.now();
 
   const lines = congrats ? ENCIK_INFINITE_CONGRATS : ENCIK_INFINITE_START;
   encikTeach(lines.map((l) => ({ ...l, text: l.text.replace("{level}", levelName) })));
@@ -75,6 +79,7 @@ function startInfiniteRound(congrats) {
 
 function startInfinite() {
   infiniteMode = true;
+  score.total = 0; // fresh run, fresh score
   startInfiniteRound(false);
 }
 
@@ -101,8 +106,19 @@ function init() {
   });
   // Infinite: random levels chained back-to-back until a loss.
   document.getElementById("btn-infinite").addEventListener("click", startInfinite);
-  // Game Over screen: single way out is back to the menu.
+  // Game Over screen: Try Again restarts the Infinite run; the menu
+  // button exits to the main menu.
+  document.getElementById("btn-gameover-tryagain").addEventListener("click", () => {
+    startInfinite();
+  });
   document.getElementById("btn-gameover-menu").addEventListener("click", () => {
+    setState("MENU");
+  });
+  // Finished screen: replay the same level, or return to the menu.
+  document.getElementById("btn-replay-level").addEventListener("click", () => {
+    startLevel(activeLevel);
+  });
+  document.getElementById("btn-finished-menu").addEventListener("click", () => {
     setState("MENU");
   });
   document.getElementById("btn-levels-back").addEventListener("click", () => {

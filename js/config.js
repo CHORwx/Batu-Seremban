@@ -108,6 +108,10 @@ const DUST_SIZE = 7; // base particle radius (px)
 
 const FAIL_FREEZE_TIME = 1.2; // s of frozen red flash before a level restarts
 
+// How many R-resets the player gets per level attempt. Refilled every
+// time a level starts or restarts. Playground ignores this (infinite).
+const RESETS_MAX = 3;
+
 // Level registry: rules per buah stage, following the official Batu
 // Seremban sequence. nextGrab = stones to pick up from the floor per
 // toss (Buah Tiga does 1 then 3; Buah Empat sweeps all 4). nextDrop is
@@ -138,6 +142,13 @@ const LEVEL_NAMES = {
 // into a new random level; failing one ends the run (Game Over screen).
 let infiniteMode = false;
 
+// Infinite scoring: each cleared level awards
+//   max(0, INFINITE_SCORE_MAX - elapsedSeconds)
+// i.e. a fixed ceiling minus how long the level took. The run total is
+// the sum across all chained levels.
+const INFINITE_SCORE_MAX = 100; // points for an instant clear
+
+
 /* ---------- En. Encik (menu mascot) ---------- */
 
 const ENCIK_LINES = [
@@ -152,6 +163,7 @@ const ENCIK_SPRITES = [
   "assets/characters/Huh.png",
   "assets/characters/Thumbs-up.png",
   "assets/characters/Point.png",
+  "assets/characters/Shocked.png",
 ];
 // Level speech: every line shows for exactly this long (ms), no
 // matter the text length.
@@ -167,6 +179,9 @@ const ENCIK_MENU_PAUSE_TIME = 3000;
 const ENCIK_ADVICE_DROP = "Don't drop a thrown batu";
 const ENCIK_ADVICE_OVERGRAB = "Don't pick up more stones than needed";
 const ENCIK_ADVICE_KNOCK = "Don't touch the other stones while picking";
+
+// Said when the player presses R with no resets left.
+const ENCIK_ADVICE_NORESET = "You have no remaining resets left!";
 
 // Infinite mode announcements. {level} is replaced with the buah name.
 const ENCIK_INFINITE_START = [

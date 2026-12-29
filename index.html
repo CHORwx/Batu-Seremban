@@ -58,14 +58,30 @@
   </div>
 
   <!-- Infinite mode game-over overlay: shown when the player fails a
-       level mid-run, auto-returns to the menu. -->
+       level mid-run. Displays the run score; Try Again restarts. -->
   <div id="gameover-screen" class="screen hidden">
     <div class="menu-panel">
       <div class="panel-header">
         <h1 class="panel-title">Game Over</h1>
       </div>
       <div class="panel-body">
+        <p id="gameover-score">Score: <span id="gameover-score-value">0</span></p>
+        <button id="btn-gameover-tryagain" class="menu-btn">Try Again</button>
         <button id="btn-gameover-menu" class="menu-btn">← Back to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level complete overlay: shown when a Levels-screen level is won. -->
+  <div id="finished-screen" class="screen hidden">
+    <div class="menu-panel">
+      <div class="panel-header">
+        <h1 class="panel-title">Finished!</h1>
+      </div>
+      <div class="panel-body">
+        <p class="finished-sub">You cleared <span id="finished-level-name">Buah Satu</span></p>
+        <button id="btn-replay-level" class="menu-btn">Replay level</button>
+        <button id="btn-finished-menu" class="menu-btn">Return to menu</button>
       </div>
     </div>
   </div>
@@ -91,6 +107,9 @@
     </div>
     <div class="tracker-row">
       <span class="tracker-label">Next drop: <span id="drop-value">4</span></span>
+    </div>
+    <div class="tracker-row">
+      <span class="tracker-label">Resets left: <span id="reset-value">3</span></span>
     </div>
   </div>
 
