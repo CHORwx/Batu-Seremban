@@ -23,12 +23,13 @@ window.addEventListener("touchstart", (e) => {
 }, { passive: true });
 
 // Hold click/tap: open hand turns into the grab sprite; batu touched by
-// its thin hitbox stick to it while it sweeps around.
+// its thin hitbox stick to it while it sweeps around. Charging a throw
+// (holding Space) locks the hand — no grabbing mid-charge.
 window.addEventListener("pointerdown", (e) => {
   if (gameState !== "PLAYING") return;
   onPointerMove(e.clientX, e.clientY);
   idleTime = 0; // player acted — re-arm the idle tutorial timer
-  if (hand.mode === "open") {
+  if (hand.mode === "open" && !meter.active) {
     hand.mode = "grab";
     // Duck the toolbar while grabbing, same as charging a throw.
     refreshToolbarDucking();

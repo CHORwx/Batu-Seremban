@@ -11,6 +11,8 @@
 
 function pickUp(b) {
   b.state = "inHand";
+  // First batu ever held = the ibu batu was claimed.
+  ibuTaken = true;
   // Claim the first free palm slot so batu stay spread out and countable.
   // Exclude b itself: its stale slot from a previous hold would pollute
   // the set, make every slot look taken, and drop it onto occupied slot 0.
@@ -36,6 +38,11 @@ function stuckBatu() {
 // rules: nextGrab is the floor-pick quota per toss — exceeding it is a
 // fail. Resets when a new volley leaves the hand and on board reset.
 let floorPickCount = 0;
+
+// True once any batu has been held this attempt. The FIRST pickup of a
+// level is the ibu batu (mother stone) — it starts the game, so it's
+// legal without a toss in the air. Cleared on board reset.
+let ibuTaken = false;
 
 // Release of a held click: every stuck batu is swallowed into the palm.
 function releaseGrab() {
@@ -255,8 +262,20 @@ function updateBatu(deltaTime) {
   // Grabbing: any ground batu swept by the thin grab hitbox sticks to
   // the hand; thrown batu stick too once they fall low enough.
   if (hand.mode === "grab") {
+    // Rule gate: in a level (post-scramble), grabbing from the floor is
+    // only legal while a tossed batu is airborne — the window is
+    // toss -> catch. EXCEPTION: the first pickup of the attempt (the
+    // ibu batu / mother stone) is always legal — it starts the game.
+    const tossAirborne = batu.some((b) => b.state === "thrown" && !scrambleGrace);
+    const floorGrabLegal =
+      activeLevel === null || scrambleGrace || tossAirborne || !ibuTaken;
+
     for (const b of batu) {
       if (b.state === "ground" && pointInGrabHitbox(b.x, b.y)) {
+        if (!floorGrabLegal) {
+          noTossFail();
+          break;
+        }
         // Official rule: picking up more stones than the stage's floor
         // quota in one volley is a fail (checked in the over-grab rule
         // below). The stick still happens so the fail feedback reads.
@@ -266,6 +285,7 @@ function updateBatu(deltaTime) {
         activeLevel !== null &&
         !scrambleGrace &&
         gameState === "PLAYING" &&
+        floorGrabLegal &&
         b.state === "ground" &&
         pointInGrabContact(b.x, b.y)
       ) {
@@ -417,6 +437,17 @@ function knockedFail() {
   encikTeach([{ text: ENCIK_ADVICE_KNOCK, pose: ENCIK_SPRITES[0] }]);
 }
 
+// No-toss fail (official rule): grabbing from the floor is only legal
+// between throwing a batu and catching it back. Grabbing with nothing
+// airborne fails the attempt.
+function noTossFail() {
+  if (gameState !== "PLAYING") return;
+  gameState = "LEVEL_FAILED";
+  fail.timer = FAIL_FREEZE_TIME;
+  fail.flash = 1;
+  encikTeach([{ text: ENCIK_ADVICE_NOTOSS, pose: ENCIK_SPRITES[0] }]);
+}
+
 // Re-run the current level from a clean board.
 function restartLevel() {
   if (activeLevel === null) {
@@ -433,6 +464,7 @@ function resetGame() {
   spaceHeld = false;
   particles = [];
   floorPickCount = 0;
+  ibuTaken = false; // fresh attempt — the ibu batu is unclaimed again
   setMeterActive(false);
   meter.value = 0;
   hand.mode = "open";

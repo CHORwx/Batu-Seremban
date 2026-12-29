@@ -157,7 +157,7 @@ const ENCIK_LINES = [
   "why my water bill so expesive this month bruh",
   "i bought all the batu seremban for only RM99",
   "wait did I push it to github",
-  "ishowspeed is in KL??",
+  "ishowspeed went to my hometown??",
 ];
 const ENCIK_SPRITES = [
   "assets/characters/Huh.png",
@@ -182,6 +182,10 @@ const ENCIK_ADVICE_KNOCK = "Don't touch the other stones while picking";
 
 // Said when the player presses R with no resets left.
 const ENCIK_ADVICE_NORESET = "You have no remaining resets left!";
+
+// Said when the player grabs from the floor while no batu is airborne
+// (the legal grab window is: toss -> catch).
+const ENCIK_ADVICE_NOTOSS = "Grab only while your batu is in the air";
 
 // Infinite mode announcements. {level} is replaced with the buah name.
 const ENCIK_INFINITE_START = [

@@ -57,6 +57,15 @@ const encikQueue = [];
 let encikTimer = null;
 let encikCycling = false; // true = menu mode, never hide
 
+// Bring Encik up on screen (pop-out). Clears any inline opacity left
+// over from the in-game hand-proximity fade — he always reappears
+// fully solid unless the hand gets near him again.
+function showEncik() {
+  const encik = document.getElementById("encik");
+  encik.classList.add("visible");
+  encik.style.opacity = "";
+}
+
 // showEncikLine: display one line (jittering) for ENCIK_LINE_TIME,
 // then chain to the next queued line. Empty queue: pop down, or start
 // the menu speak-pause cycle when in cycling mode.
@@ -70,7 +79,7 @@ function showEncikLine(text, spriteSrc) {
   if (spriteSrc) sprite.src = spriteSrc;
 
   bubble.classList.remove("hidden");
-  encik.classList.add("visible");
+  showEncik();
   encik.classList.add("speaking");
 
   clearTimeout(encikTimer);
@@ -103,7 +112,7 @@ function showMenuLine(text, spriteSrc) {
   if (spriteSrc) sprite.src = spriteSrc;
 
   bubble.classList.remove("hidden");
-  encik.classList.add("visible");
+  showEncik();
   encik.classList.add("speaking");
 
   clearTimeout(encikTimer);
@@ -165,11 +174,14 @@ function encikTeach(lines) {
 }
 
 // Hide Encik (he pops back down into the corner) and stop any cycling.
+// Also clears any hand-proximity fade so he doesn't stay transparent
+// for his next appearance.
 function encikHide() {
   encikCycling = false;
   encikQueue.length = 0;
   clearTimeout(encikTimer);
   const encik = document.getElementById("encik");
   encik.classList.remove("visible", "speaking");
+  encik.style.opacity = "";
   document.getElementById("encik-bubble").classList.add("hidden");
 }
