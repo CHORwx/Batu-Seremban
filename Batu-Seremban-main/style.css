@@ -1,0 +1,471 @@
+/* ============================================================
+ * Batu Seremban — UI styling
+ * Cartoon wooden-panel style: brown wood, yellow headers/buttons,
+ * warm palette. All menus are HTML overlays above the canvas.
+ * ============================================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  /* Cartoon palette (matches the reference screenshot). */
+  --wood-dark: #4a2c17;
+  --wood-mid: #6b3f1f;
+  --wood-light: #8a5a33;
+  --wood-grain: rgba(30, 16, 7, 0.25);
+  --yellow: #f5c542;
+  --yellow-hover: #ffd23f;
+  --yellow-dark: #c99b1f;
+  --brown-text: #4a2c17;
+  --green: #46a758;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #3d2b1f;
+  font-family: "Fredoka", "Comic Sans MS", cursive, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: none; /* the drawn hand replaces the system cursor */
+  touch-action: none; /* prevent scrolling/zooming on touch drag */
+}
+
+/* ---------- Full-screen overlay screens ---------- */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  z-index: 10;
+}
+
+.screen.hidden {
+  display: none;
+}
+
+/* ---------- Menu panel (wooden panel with yellow header) ---------- */
+
+.menu-panel {
+  width: min(400px, 86vw);
+  background:
+    /* subtle horizontal wood grain over the base tone */
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 14px,
+      var(--wood-grain) 14px 16px
+    ),
+    linear-gradient(180deg, var(--wood-light), var(--wood-mid));
+  border: 8px solid var(--wood-dark);
+  border-radius: 18px;
+  box-shadow:
+    0 10px 0 rgba(0, 0, 0, 0.35),
+    0 24px 48px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.panel-header {
+  background: linear-gradient(180deg, var(--yellow-hover), var(--yellow));
+  border-bottom: 5px solid var(--wood-dark);
+  padding: 14px 20px;
+  text-align: center;
+}
+
+.game-title {
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  font-weight: 700;
+  color: var(--brown-text);
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 28px 28px;
+}
+
+/* Yellow cartoon buttons with brown borders. */
+.menu-btn {
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--brown-text);
+  background: linear-gradient(180deg, var(--yellow-hover), var(--yellow));
+  border: 5px solid var(--wood-dark);
+  border-radius: 14px;
+  padding: 12px 20px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--yellow-dark), 0 8px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+
+.menu-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.menu-btn:active:not(:disabled) {
+  /* Press sinks the chunky 3D border instead of moving content. */
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--yellow-dark), 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.menu-btn:focus-visible {
+  outline: 3px solid var(--yellow-hover);
+  outline-offset: 3px;
+}
+
+.menu-btn:disabled {
+  filter: saturate(0.5) brightness(0.85);
+  cursor: not-allowed;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Small controls hint under the panel. */
+.menu-hint {
+  color: #f7e8c9;
+  font-size: 1rem;
+  font-weight: 500;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  opacity: 0.9;
+}
+
+/* ---------- Level selection ---------- */
+
+.panel-title {
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  font-weight: 700;
+  color: var(--brown-text);
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Level buttons fill the panel width; locked ones grey out. */
+.level-grid {
+  gap: 10px;
+}
+
+/* Game Over title: red accent for the loss moment. */
+#gameover-screen .panel-title {
+  color: #c0392b;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.level-btn {
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--brown-text);
+  background: linear-gradient(180deg, var(--yellow-hover), var(--yellow));
+  border: 5px solid var(--wood-dark);
+  border-radius: 12px;
+  padding: 10px 20px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--yellow-dark), 0 8px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+
+.level-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.level-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--yellow-dark), 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.level-btn:focus-visible {
+  outline: 3px solid var(--yellow-hover);
+  outline-offset: 3px;
+}
+
+.level-btn:disabled {
+  filter: saturate(0.5) brightness(0.85);
+  cursor: not-allowed;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Playground in-game UI ---------- */
+
+#playground-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* let clicks pass to the canvas everywhere… */
+  z-index: 5;
+}
+
+#playground-ui.hidden {
+  display: none;
+}
+
+/* …except on the controls themselves, which stay clickable. */
+#playground-ui button {
+  pointer-events: auto;
+}
+
+/* Toolbar at the top with the batu count buttons. */
+#pg-toolbar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  transition: opacity 0.15s ease;
+}
+
+/* While the strength meter is charging (drawn on the canvas below),
+ * the toolbar ducks out of the way so the meter is unobstructed. */
+#pg-toolbar.ducked {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pg-btn {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--brown-text);
+  background: linear-gradient(180deg, var(--yellow-hover), var(--yellow));
+  border: 4px solid var(--wood-dark);
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--yellow-dark), 0 6px 10px rgba(0, 0, 0, 0.3);
+  transition: filter 0.1s ease, transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.pg-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.pg-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--yellow-dark);
+}
+
+.pg-btn:disabled {
+  filter: saturate(0.4) brightness(0.8);
+  cursor: not-allowed;
+}
+
+.pg-btn:focus-visible {
+  outline: 3px solid var(--yellow-hover);
+  outline-offset: 2px;
+}
+
+/* ---------- In-game HUD tracker (all play modes) ---------- */
+
+#tracker {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  pointer-events: none; /* canvas gets the clicks… */
+  z-index: 6;
+}
+
+#tracker.hidden {
+  display: none;
+}
+
+/* …except on the stepper buttons, which stay clickable. */
+#tracker button {
+  pointer-events: auto;
+}
+
+.tracker-row {
+  background: rgba(0, 0, 0, 0.5);
+  border: 3px solid var(--wood-dark);
+  border-radius: 10px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Playground-only rows (the toss stepper) hide via this class — the
+   generic .tracker-row rule would otherwise keep them displayed. */
+.tracker-row.hidden {
+  display: none;
+}
+
+.tracker-label {
+  color: #f7e8c9;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.tracker-label span {
+  color: var(--yellow-hover);
+}
+
+/* Small round −/+ steppers flanking the Toss value. */
+.pg-step {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brown-text);
+  background: linear-gradient(180deg, var(--yellow-hover), var(--yellow));
+  border: 3px solid var(--wood-dark);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--yellow-dark);
+  transition: filter 0.1s ease, transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.pg-step:hover {
+  filter: brightness(1.08);
+}
+
+.pg-step:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--yellow-dark);
+}
+
+.pg-step:focus-visible {
+  outline: 3px solid var(--yellow-hover);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: keep the layout, drop the button travel. */
+@media (prefers-reduced-motion: reduce) {
+  .menu-btn,
+  .menu-btn:hover,
+  .menu-btn:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ---------- En. Encik (mascot & tutor) ---------- */
+
+/* Anchored bottom-RIGHT in every scene; the speech bubble floats above
+ * him, offset to sit near his head (original menu placement). Pops up
+ * out of the corner. */
+#encik {
+  position: fixed;
+  right: 0px;
+  bottom: 0px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none; /* decorative — never blocks UI clicks */
+  z-index: 8;
+  /* Pop-out: slides up from below the corner over 0.45s. */
+  transform: translateY(100%);
+  transition: transform 0.45s ease;
+}
+
+#encik.visible {
+  transform: translateY(0);
+}
+
+/* Fades when he would block the strength meter (toggled per-frame
+ * from script.js based on overlap). */
+#encik.dimmed {
+  opacity: 0.25;
+  transition: opacity 0.15s ease;
+}
+
+#encik-sprite {
+  width: 400px;
+  height: auto;
+  display: block;
+  /* Only jitter while "speaking" (class toggled from script.js). */
+}
+
+#encik.speaking #encik-sprite {
+  animation: encik-jitter 0.18s infinite;
+}
+
+@keyframes encik-jitter {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+/* Cartoon speech bubble above the sprite, offset to sit by his head
+ * (original placement). Tail points down toward Encik. */
+#encik-bubble {
+  position: relative;
+  transform: translate(-50px, 100px);
+  background: #fffbe8;
+  border: 5px solid var(--wood-dark);
+  border-radius: 18px;
+  padding: 14px 18px;
+  max-width: 360px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+#encik-bubble::after {
+  /* Tail pointing down toward Encik. */
+  content: "";
+  position: absolute;
+  bottom: -16px;
+  right: 28px;
+  border-width: 16px 12px 0;
+  border-style: solid;
+  border-color: var(--wood-dark) transparent transparent;
+}
+
+#encik-bubble::before {
+  /* Inner white tail layered over the border tail. */
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  right: 31px;
+  border-width: 12px 8px 0;
+  border-style: solid;
+  border-color: #fffbe8 transparent transparent;
+}
+
+#encik-bubble.hidden {
+  display: none;
+}
+
+/* While no bubble is showing, the sprite idles lower-key. */
+#encik-text {
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--brown-text);
+  line-height: 1.35;
+}
+
+/* Reduced motion: keep him steady while the bubble still shows. */
+@media (prefers-reduced-motion: reduce) {
+  #encik.speaking #encik-sprite {
+    animation: none;
+  }
+}
