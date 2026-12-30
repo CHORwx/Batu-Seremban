@@ -44,11 +44,6 @@ const playground = {
   nextDrop: 4, // batu to set down this turn (Buah Lima sequence)
 };
 
-// R-resets remaining in the current level attempt. Refilled to
-// RESETS_MAX whenever a level starts/restarts; unlimited (displayed
-// as "-") in Playground.
-let resetsLeft = RESETS_MAX;
-
 /* ---------- Play entities ---------- */
 
 const pointer = { x: 0, y: 0 };
@@ -77,14 +72,6 @@ const meter = {
   holdTime: 0, // seconds spent charging this hold
 };
 
-// Infinite run scoring: the run total (sum of per-level awards) and
-// how long the CURRENT level has been running (its award decays with
-// elapsed time — see onLevelWin in mechanics.js).
-const score = {
-  total: 0, // run score across all cleared levels
-  levelStartTime: 0, // performance.now() when the current level began
-};
-
 /* ---------- State machine ---------- */
 
 // Plain numeric label. 0 means "not applicable" and renders as "-".
@@ -100,16 +87,8 @@ function countLabel(n) {
 // while charging (and making it unclickable during the fade).
 function setMeterActive(active) {
   meter.active = active;
-  refreshToolbarDucking();
-}
-
-// Toolbar ducking: the toolbar fades out while the player is charging
-// a throw OR holding a grab, so the canvas action is unobstructed.
-// Both conditions are checked together — releasing one shouldn't
-// un-hide the toolbar if the other is still held.
-function refreshToolbarDucking() {
-  const ducked = meter.active || hand.mode === "grab";
-  document.getElementById("pg-toolbar").classList.toggle("ducked", ducked);
+  const toolbar = document.getElementById("pg-toolbar");
+  toolbar.classList.toggle("ducked", active);
 }
 
 function updateTrackerDisplay() {
@@ -122,16 +101,6 @@ function updateTrackerDisplay() {
     dash ?? countLabel(playground.nextGrab);
   document.getElementById("drop-value").textContent =
     dash ?? countLabel(playground.nextDrop);
-  // Resets are unlimited in playground ("-"); levels show the count.
-  document.getElementById("reset-value").textContent = freePlay
-    ? "-"
-    : String(resetsLeft);
-}
-
-// Fill the Game Over screen's score readout with the finished run's
-// total (called right before switching to GAME_OVER).
-function updateGameOverDisplay() {
-  document.getElementById("gameover-score-value").textContent = score.total;
 }
 
 function setState(state) {
@@ -139,16 +108,10 @@ function setState(state) {
   document.getElementById("menu-screen").classList.toggle("hidden", state !== "MENU");
   document.getElementById("levels-screen").classList.toggle("hidden", state !== "LEVELS");
   document.getElementById("gameover-screen").classList.toggle("hidden", state !== "GAME_OVER");
-  document.getElementById("finished-screen").classList.toggle("hidden", state !== "LEVEL_FINISHED");
   // Playground toolbar is play-mode only; the tracker shows in every
   // play mode (including an Infinite run's GAME_OVER moment).
   const inGameForToolbar = state === "PLAYING" || state === "LEVEL_FAILED";
   document.getElementById("playground-ui").classList.toggle("hidden", !inGameForToolbar);
-  // Add/remove batu is a Playground-only tool — board size is fixed by
-  // the level in level modes. The Back button stays for both.
-  const inLevel = activeLevel !== null;
-  document.getElementById("btn-add-batu").classList.toggle("hidden", inLevel);
-  document.getElementById("btn-remove-batu").classList.toggle("hidden", inLevel);
   // HUD tracker + toolbar show in every play mode; the player-tunable
   // toss stepper is playground-only (levels set it programmatically).
   const inGame = state === "PLAYING" || state === "LEVEL_FAILED";
@@ -166,7 +129,6 @@ function setState(state) {
   } else if (
     state === "LEVELS" ||
     state === "GAME_OVER" ||
-    state === "LEVEL_FINISHED" ||
     (state === "PLAYING" && activeLevel === null)
   ) {
     encikHide();

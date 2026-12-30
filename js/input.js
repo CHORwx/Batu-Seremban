@@ -23,17 +23,12 @@ window.addEventListener("touchstart", (e) => {
 }, { passive: true });
 
 // Hold click/tap: open hand turns into the grab sprite; batu touched by
-// its thin hitbox stick to it while it sweeps around. Charging a throw
-// (holding Space) locks the hand — no grabbing mid-charge.
+// its thin hitbox stick to it while it sweeps around.
 window.addEventListener("pointerdown", (e) => {
   if (gameState !== "PLAYING") return;
   onPointerMove(e.clientX, e.clientY);
   idleTime = 0; // player acted — re-arm the idle tutorial timer
-  if (hand.mode === "open" && !meter.active) {
-    hand.mode = "grab";
-    // Duck the toolbar while grabbing, same as charging a throw.
-    refreshToolbarDucking();
-  }
+  if (hand.mode === "open") hand.mode = "grab";
 });
 
 // Release: the stuck batu vanish into the fist, which shows the closed
@@ -59,18 +54,7 @@ window.addEventListener("keydown", (e) => {
       meter.holdTime = 0;
     }
   } else if (e.code === "KeyR") {
-    // Reset: unlimited in playground; levels have RESETS_MAX per
-    // attempt (refilled on level start/restart). At zero, Encik
-    // scolds and the reset is refused.
-    if (activeLevel === null) {
-      resetGame();
-    } else if (resetsLeft > 0) {
-      resetsLeft--;
-      updateTrackerDisplay();
-      resetGame();
-    } else {
-      encikTeach([{ text: ENCIK_ADVICE_NORESET, pose: ENCIK_SPRITES[0] }]);
-    }
+    resetGame();
   }
 });
 

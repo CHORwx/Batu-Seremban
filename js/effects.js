@@ -1,3 +1,4 @@
+
 "use strict";
 
 /* ============================================================
@@ -7,15 +8,15 @@
 /* ---------- Dust particles ---------- */
 
 function spawnDust(x, y) {
-  // Ring of soft brown dust puffs bursting outward from the landing spot.
   for (let i = 0; i < DUST_COUNT; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = DUST_MIN_SPEED + Math.random() * (DUST_MAX_SPEED - DUST_MIN_SPEED);
+
     particles.push({
       x,
       y,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed * 0.45, // squashed: reads as ground-level spread
+      vy: Math.sin(angle) * speed * 0.45,
       size: DUST_SIZE * (0.6 + Math.random() * 0.8),
       life: DUST_LIFETIME,
       maxLife: DUST_LIFETIME,
@@ -27,161 +28,107 @@ function updateParticles(deltaTime) {
   for (const p of particles) {
     p.x += p.vx * deltaTime;
     p.y += p.vy * deltaTime;
-    // Friction slows the puff down as it spreads.
     p.vx *= 1 - 2.5 * deltaTime;
     p.vy *= 1 - 2.5 * deltaTime;
     p.life -= deltaTime;
   }
+
   particles = particles.filter((p) => p.life > 0);
 }
 
 function drawParticles() {
   for (const p of particles) {
-    const t = p.life / p.maxLife; // 1 -> 0 over the lifetime
+    const t = p.life / p.maxLife;
+
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size * (1.6 - t * 0.6), 0, Math.PI * 2);
-    // Warm dust brown, fading out with its lifetime.
     ctx.fillStyle = `rgba(180, 140, 95, ${0.5 * t})`;
     ctx.fill();
   }
 }
 
-/* ---------- En. Encik (menu mascot & level tutor) ---------- */
+/* ---------- En. Encik ---------- */
 
-// Speech queue: lines are shown one after another. Each entry is
-// { text, pose } — the pose is which sprite he uses for that line.
-// Every line shows for exactly ENCIK_LINE_TIME, no matter the length.
-// When the queue empties after a scripted speech, Encik pops back
-// down — unless cycling (menu mode), which requeues forever.
 const encikQueue = [];
 let encikTimer = null;
-let encikCycling = false; // true = menu mode, never hide
 
-// Bring Encik up on screen (pop-out). Clears any inline opacity left
-// over from the in-game hand-proximity fade — he always reappears
-// fully solid unless the hand gets near him again.
-function showEncik() {
+// Translate a key before displaying it.
+function showEncikLine(text, spriteSrc, holdAfter = 1500) {
   const encik = document.getElementById("encik");
+  const bubble = document.getElementById("encik-bubble");
+  const textEl = document.getElementById("encik-text");
+  const sprite = document.getElementById("encik-sprite");
+
+  // Automatically translate the text key.
+  textEl.textContent = gameText(text);
+
+  if (spriteSrc) sprite.src = spriteSrc;
+
+  bubble.classList.remove("hidden");
   encik.classList.add("visible");
-  encik.style.opacity = "";
-}
-
-// showEncikLine: display one line (jittering) for ENCIK_LINE_TIME,
-// then chain to the next queued line. Empty queue: pop down, or start
-// the menu speak-pause cycle when in cycling mode.
-function showEncikLine(text, spriteSrc) {
-  const encik = document.getElementById("encik");
-  const bubble = document.getElementById("encik-bubble");
-  const textEl = document.getElementById("encik-text");
-  const sprite = document.getElementById("encik-sprite");
-
-  textEl.textContent = text;
-  if (spriteSrc) sprite.src = spriteSrc;
-
-  bubble.classList.remove("hidden");
-  showEncik();
   encik.classList.add("speaking");
 
   clearTimeout(encikTimer);
+
+  const speakTime = ENCIK_SPEAK_MIN +
+    Math.random() * (ENCIK_SPEAK_MAX - ENCIK_SPEAK_MIN);
+
   encikTimer = setTimeout(() => {
-    if (encikQueue.length > 0) {
-      // Chain the next queued line immediately.
-      const next = encikQueue.shift();
-      showEncikLine(next.text, next.pose);
-    } else if (encikCycling) {
-      // Menu rhythm: he finishes this line, then the speak-pause
-      // cycle takes over (2 s speak, 3 s silent, next line).
-      startMenuCycle();
-    } else {
-      // Scripted speech finished: pop back down into the corner.
-      encikHide();
-    }
-  }, ENCIK_LINE_TIME);
-}
-
-// Menu rhythm controller: showMenuLine speaks one line for 2 s, then
-// hides the bubble for a 3 s pause (Encik stays visible), then picks
-// the next line — forever.
-function showMenuLine(text, spriteSrc) {
-  const encik = document.getElementById("encik");
-  const bubble = document.getElementById("encik-bubble");
-  const textEl = document.getElementById("encik-text");
-  const sprite = document.getElementById("encik-sprite");
-
-  textEl.textContent = text;
-  if (spriteSrc) sprite.src = spriteSrc;
-
-  bubble.classList.remove("hidden");
-  showEncik();
-  encik.classList.add("speaking");
-
-  clearTimeout(encikTimer);
-  // Speak for 2 s...
-  encikTimer = setTimeout(() => {
-    // ...then pause silently for 3 s (he stays up, bubble hidden)...
     encik.classList.remove("speaking");
-    bubble.classList.add("hidden");
-    encikTimer = setTimeout(() => {
-      // ...then the next line.
-      showMenuLine(...nextMenuLine());
-    }, ENCIK_MENU_PAUSE_TIME);
-  }, ENCIK_MENU_SPEAK_TIME);
+
+    if (encikQueue.length > 0) {
+      const next = encikQueue.shift();
+
+      encikTimer = setTimeout(
+        () => showEncikLine(next.text, next.pose, next.holdAfter),
+        holdAfter
+      );
+    } else {
+      encikTimer = setTimeout(() => encikHide(), holdAfter);
+    }
+  }, speakTime);
 }
 
-// Kick off the rhythm from a currently-showing menu line: pause first,
-// then continue the cycle.
-function startMenuCycle() {
-  const encik = document.getElementById("encik");
-  const bubble = document.getElementById("encik-bubble");
-  encik.classList.remove("speaking");
-  bubble.classList.add("hidden");
-  clearTimeout(encikTimer);
-  encikTimer = setTimeout(() => {
-    showMenuLine(...nextMenuLine());
-  }, ENCIK_MENU_PAUSE_TIME);
-}
-
-// Pick the next menu line (avoids repeating the one just shown).
-function nextMenuLine() {
-  const lines = ENCIK_LINES.length;
-  let idx = Math.floor(Math.random() * lines);
-  const textEl = document.getElementById("encik-text");
-  if (lines > 1 && textEl.textContent === ENCIK_LINES[idx]) {
-    idx = (idx + 1) % lines; // skip the line he just said
-  }
-  const pose = ENCIK_SPRITES[Math.floor(Math.random() * ENCIK_SPRITES.length)];
-  return [ENCIK_LINES[idx], pose];
-}
-
-// Menu greeting: enter cycling mode — Encik stays visible forever,
-// cycling lines with the 2 s speak / 3 s pause rhythm.
+// Random menu greeting.
 function encikSpeak() {
-  encikCycling = true;
+  const line = ENCIK_LINES[
+    Math.floor(Math.random() * ENCIK_LINES.length)
+  ];
+
+  const pose = ENCIK_SPRITES[
+    Math.floor(Math.random() * ENCIK_SPRITES.length)
+  ];
+
   encikQueue.length = 0;
-  showMenuLine(...nextMenuLine());
+  clearTimeout(encikTimer);
+
+  showEncikLine(line, pose);
 }
 
-// Scripted speech (levels): queue lines, show the first immediately.
-// Lines are [{ text, pose }] — each shows for ENCIK_LINE_TIME, then
-// the next; after the last, Encik pops back down.
+// Scripted speech.
 function encikTeach(lines) {
-  encikCycling = false;
   encikQueue.length = 0;
   clearTimeout(encikTimer);
-  for (const l of lines) encikQueue.push(l);
+
+  for (const l of lines) {
+    encikQueue.push(l);
+  }
+
   const first = encikQueue.shift();
-  showEncikLine(first.text, first.pose);
+
+  if (first) {
+    showEncikLine(first.text, first.pose, first.holdAfter);
+  }
 }
 
-// Hide Encik (he pops back down into the corner) and stop any cycling.
-// Also clears any hand-proximity fade so he doesn't stay transparent
-// for his next appearance.
+// Hide Encik.
 function encikHide() {
-  encikCycling = false;
+  const encik = document.getElementById("encik");
+
   encikQueue.length = 0;
   clearTimeout(encikTimer);
-  const encik = document.getElementById("encik");
+
   encik.classList.remove("visible", "speaking");
-  encik.style.opacity = "";
+
   document.getElementById("encik-bubble").classList.add("hidden");
 }
