@@ -52,6 +52,13 @@ const GAME_TRANSLATIONS = {
         tutorialFallback1: "{level}: throw one stone, pick up your stones, then catch the falling one",
         tutorialFallback2: "Don't drop it and don't touch the other stones while picking",
 
+        /* --- Demo tutorial (scripted slow-mo intro) --- */
+        demo1: "Hold click to grab, release to put into hand",
+        demo2: "Hold space to charge throw",
+        demo3: "Grab another batu before it falls",
+        demo4: "Catch the thrown batu",
+        demo5: "Do this for all 5 batu. Good luck!!",
+
         /* --- Fail advice --- */
         adviceDrop: "Don't drop a thrown batu",
         adviceOvergrab: "Don't pick up more stones than needed",
@@ -77,9 +84,9 @@ const GAME_TRANSLATIONS = {
     ms: {
         /* --- Menu / screens --- */
         playground: "Taman Permainan",
-        levels: "Tahap",
-        infinite: "Tanpa Had",
-        settings: "Tetapan",
+        levels: "Level",
+        infinite: "Infinite",
+        settings: "Settings",
         menuHint: "Tahan Space untuk balingan • Tahan klik untuk mengambil • R untuk set semula",
 
         back: "← Kembali",
@@ -112,6 +119,13 @@ const GAME_TRANSLATIONS = {
         tutorialFallback1: "{level}: baling satu batu, kutip batu anda, kemudian tangkap batu yang jatuh",
         tutorialFallback2: "Jangan jatuhkannya dan jangan sentuh batu lain semasa mengutip",
 
+        /* --- Demo tutorial (scripted slow-mo intro) --- */
+        demo1: "Tahan klik untuk mengambil, lepas untuk masukkan ke tangan",
+        demo2: "Tahan Space untuk balingan",
+        demo3: "Kutip batu lain sebelum ia jatuh",
+        demo4: "Tangkap batu yang dibaling",
+        demo5: "Buat ini untuk semua 5 batu. Semoga berjaya!!",
+
         /* --- Fail advice --- */
         adviceDrop: "Jangan jatuhkan batu yang dibaling",
         adviceOvergrab: "Jangan kutip batu lebih daripada jumlah yang diperlukan",
@@ -120,11 +134,11 @@ const GAME_TRANSLATIONS = {
         adviceNotoss: "Ambil hanya semasa batu anda berada di udara",
 
         /* --- Encik menu lines --- */
-        encik1: "Tolong saya cari pepijat",
+        encik1: "Tolong saya cari bug",
         encik2: "Kalau kamu menang, saya beri 10 Robux.",
         encik3: "Kenapa bil air saya mahal sangat bulan ini...",
         encik4: "Saya beli semua batu seremban dengan harga RM99 sahaja",
-        encik5: "tunggu, adakah saya push ke github tadi?",
+        encik5: "jap, ada tak saya push ke github tadi?",
         encik6: "ishowspeed pergi ke kampung saya??",
 
         /* --- Infinite announcements --- */

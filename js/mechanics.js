@@ -347,6 +347,18 @@ function update(deltaTime) {
     return;
   }
 
+  // Scripted demo tutorial: the system controls the hand; physics runs
+  // in slow motion so 3-second phases are feasible. Level rules are
+  // not enforced during the demo (the demo hand breaks them freely).
+  if (gameState === "DEMO") {
+    updateDemo(deltaTime); // advances phases on REAL time
+    const scaled = deltaTime * DEMO_TIMESCALE;
+    updateHand(scaled);
+    updateBatu(scaled);
+    updateParticles(scaled);
+    return;
+  }
+
   if (gameState !== "PLAYING") return;
   updateHand(deltaTime);
   updateCharge(deltaTime);
@@ -463,7 +475,11 @@ function restartLevel() {
 /* ---------- Board reset / scramble ---------- */
 
 function resetGame() {
-  spawnBatu(batu.length || BATU_COUNT);
+  // Levels always play with the full BATU_COUNT board (never the
+  // 2-batu demo board); playground keeps whatever count the player
+  // set with the add/remove buttons.
+  const count = activeLevel === null ? (batu.length || BATU_COUNT) : BATU_COUNT;
+  spawnBatu(count);
   spaceHeld = false;
   particles = [];
   floorPickCount = 0;

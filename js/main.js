@@ -24,8 +24,14 @@ function gameLoop(now) {
 
 /* ---------- Level startup ---------- */
 
+// True while the scripted demo should play before this level's first
+// real attempt. Cleared once the demo has run so fail-restarts,
+// replays, and infinite re-entries skip straight to gameplay.
+let demoPending = false;
+
 // Start a level: applies its configured rules from LEVELS, then sets
-// up a clean board and the Encik tutorial for that buah stage.
+// up a clean board and the Encik tutorial for that buah stage. The
+// FIRST entry into a level plays the scripted slow-mo demo first.
 function startLevel(n) {
   const rules = LEVELS[n];
   if (!rules) return; // unconfigured level — do nothing
@@ -34,6 +40,16 @@ function startLevel(n) {
   playground.nextGrab = rules.nextGrab;
   playground.nextDrop = rules.nextDrop;
   resetsLeft = RESETS_MAX; // fresh attempt, fresh reset allowance
+
+  if (demoPending) {
+    // One-time scripted demo: system-controlled slow-mo walkthrough.
+    // endDemo() re-enters here with demoPending cleared for real play.
+    demoPending = false;
+    idleTime = 0;
+    startDemo();
+    return;
+  }
+
   resetGame();
   setState("PLAYING");
   idleTime = 0;
@@ -132,7 +148,12 @@ function init() {
     setState("MENU");
   });
   document.querySelectorAll(".level-btn[data-level]").forEach((btn) => {
-    btn.addEventListener("click", () => startLevel(Number(btn.dataset.level)));
+    btn.addEventListener("click", () => {
+      // First entry into a level from the selection screen plays the
+      // scripted demo; replays and restarts skip it.
+      demoPending = true;
+      startLevel(Number(btn.dataset.level));
+    });
   });
 
   // Playground toolbar.

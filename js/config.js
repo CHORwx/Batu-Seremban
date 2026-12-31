@@ -131,6 +131,28 @@ const FAIL_FREEZE_TIME = 1.2; // s of frozen red flash before a level restarts
 // time a level starts or restarts. Playground ignores this (infinite).
 const RESETS_MAX = 3;
 
+/* ---------- Demo tutorial (scripted slow-mo intro) ---------- */
+
+// When entering a level, the system plays a one-time scripted demo:
+// it takes control of the hand and walks through grab -> charge ->
+// throw -> grab -> catch in slow motion, with Encik narrating each
+// step. Afterwards the level resets and control returns to the player.
+
+// Physics time-scale during the demo — everything moves at 1/4 speed.
+const DEMO_TIMESCALE = 0.25;
+
+// Real-time duration (ms) of each demo phase.
+const DEMO_PHASE_MS = {
+  GRAB: 3000,        // grab batu 1 and put it into hand
+  CHARGE: 3000,      // charge the throw (releases at the end)
+  GRAB2: 3000,       // grab batu 2 while batu 1 is airborne
+  CATCH: 2000,       // catch the airborne batu
+  FINISH: 3000,      // "good luck" line, then control returns
+};
+
+// Where the two demo batu sit, as fractions of the window size.
+const DEMO_BATU_SPACING = 0.22; // horizontal gap between the two batu
+
 // Level registry: rules per buah stage, following the official Batu
 // Seremban sequence. nextGrab = stones to pick up from the floor per
 // toss (Buah Tiga does 1 then 3; Buah Empat sweeps all 4). nextDrop is

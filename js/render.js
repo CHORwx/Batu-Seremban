@@ -143,6 +143,9 @@ function render() {
     return;
   }
 
+  // GAME_OVER and LEVEL_FINISHED freeze the play scene under their
+  // overlays (same drawing path); DEMO draws the live scripted scene.
+
   // Procedural wooden table (cached; regenerated on resize).
   drawBackground();
 

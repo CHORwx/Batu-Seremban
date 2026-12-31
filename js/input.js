@@ -8,6 +8,9 @@
  * ============================================================ */
 
 function onPointerMove(clientX, clientY) {
+  // During the scripted demo the system owns the hand — player cursor
+  // movement is ignored until control returns.
+  if (gameState === "DEMO") return;
   pointer.x = clientX;
   pointer.y = clientY;
 }

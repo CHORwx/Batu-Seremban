@@ -3,7 +3,8 @@
 /* ============================================================
  * state.js — global game state, modes, and the state machine
  *
- * Game states: "MENU" | "LEVELS" | "PLAYING" | "LEVEL_FAILED" | "GAME_OVER"
+ * Game states: "MENU" | "LEVELS" | "DEMO" | "PLAYING" |
+ *              "LEVEL_FAILED" | "GAME_OVER" | "LEVEL_FINISHED"
  * (switched via setState; overlays live in index.html)
  *
  * Hand modes: "open" -> (hold click) "grab" -> (release) "closed"
@@ -17,7 +18,7 @@
 
 /* ---------- Game state ---------- */
 
-let gameState = "MENU"; // "MENU" | "LEVELS" | "PLAYING" | "LEVEL_FAILED" | "GAME_OVER"
+let gameState = "MENU"; // "MENU" | "LEVELS" | "DEMO" | "PLAYING" | "LEVEL_FAILED" | "GAME_OVER" | "LEVEL_FINISHED"
 
 // Active level number (null = playground); drives tracker values and
 // which level rules are enforced.
@@ -141,7 +142,8 @@ function setState(state) {
   document.getElementById("gameover-screen").classList.toggle("hidden", state !== "GAME_OVER");
   document.getElementById("finished-screen").classList.toggle("hidden", state !== "LEVEL_FINISHED");
   // Playground toolbar is play-mode only; the tracker shows in every
-  // play mode (including an Infinite run's GAME_OVER moment).
+  // play mode (including an Infinite run's GAME_OVER moment). The DEMO
+  // state hides both — the scripted intro is a clean, minimal view.
   const inGameForToolbar = state === "PLAYING" || state === "LEVEL_FAILED";
   document.getElementById("playground-ui").classList.toggle("hidden", !inGameForToolbar);
   // Add/remove batu is a Playground-only tool — board size is fixed by
@@ -154,8 +156,10 @@ function setState(state) {
   const inGame = state === "PLAYING" || state === "LEVEL_FAILED";
   document.getElementById("tracker").classList.toggle("hidden", !inGame);
   document.getElementById("row-toss").classList.toggle("hidden", !(inGame && activeLevel === null));
-  // The hand-cursor only makes sense while playing.
-  canvas.style.cursor = inGame ? "none" : "default";
+  // The hand-cursor only makes sense while playing (the demo drives
+  // the hand itself, so the cursor stays visible-neutral).
+  const cursorless = inGame || state === "DEMO";
+  canvas.style.cursor = cursorless ? "none" : "default";
   // Re-render tracker values — they depend on the active mode.
   updateTrackerDisplay();
   // En. Encik: greets on the menu, stays hidden in Playground and on
