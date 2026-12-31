@@ -41,7 +41,9 @@ function startLevel(n) {
   playground.nextDrop = rules.nextDrop;
   resetsLeft = RESETS_MAX; // fresh attempt, fresh reset allowance
 
-  if (demoPending) {
+  // Scripted slow-mo demo: Buah Satu only (rules.demo). Other buah skip
+  // it — Encik's spoken tutorial alone teaches their flow.
+  if (demoPending && rules.demo) {
     // One-time scripted demo: system-controlled slow-mo walkthrough.
     // endDemo() re-enters here with demoPending cleared for real play.
     demoPending = false;
@@ -49,21 +51,14 @@ function startLevel(n) {
     startDemo();
     return;
   }
+  demoPending = false; // non-demo level entry clears the flag
 
   resetGame();
   setState("PLAYING");
   idleTime = 0;
-  // Line 1 is the level-specific rule text (a translation key); line 2
-  // is the shared goal. {level} is substituted at display time.
-  const levelName = LEVEL_NAMES[n] || `Level ${n}`;
-  encikTeach([
-    {
-      text: rules.tutorial || ENCIK_TUTORIAL_FALLBACK[0].text,
-      values: { level: levelName },
-      pose: ENCIK_SPRITES[2],
-    },
-    { text: ENCIK_TUTORIAL_FALLBACK[1].text, pose: ENCIK_SPRITES[1] },
-  ]);
+  // Level tutorial with per-line speak/pause pacing (see
+  // levelTutorialLines in config.js).
+  encikTeach(levelTutorialLines(n));
 }
 
 /* ---------- Infinite mode ---------- */

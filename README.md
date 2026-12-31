@@ -48,16 +48,21 @@ assets/
 
 - **Playground** — free play. Toss count is player-tunable (1–5) with
   the −/+ buttons; board size 5–11 batu via the toolbar.
-- **Levels** — Buah Satu is playable (toss 1 → grab 1 → catch the
-  toss; if the tossed stone lands uncaught, the level fails and
-  restarts). Buah Dua–Lima are placeholders for future work.
+- **Levels** — Buah Satu (toss 1 → grab 1 → catch the toss) and Buah
+  Dua (toss the ibu → grab 2 together → catch; then toss again, grab
+  the last 2, catch) are playable. Level fails if a tossed stone lands
+  uncaught, if you grab more or fewer stones than the toss's quota
+  before catching, or if you touch other stones while picking. Buah
+  Tiga–Lima are placeholders for future work.
 
 ## Where to contribute (good first tasks)
 
-1. **Levels (buah dua–lima)** — copy the pattern in `startLevel()` in
+1. **Levels (buah tiga–lima)** — copy the pattern in `startLevel()` in
    `js/main.js` and the fail rule in `updateBatu()` in
    `js/mechanics.js`. The tracker values (`toss`, `nextGrab`,
-   `nextDrop`) are already plumbed through `js/state.js`.
+   `nextDrop`) are already plumbed through `js/state.js`; Buah Dua
+   shows how to update the grab quota live (see `liveGrabTracker` in
+   `js/config.js` and `throwBatu()` in `js/mechanics.js`).
 2. **Win conditions** — levels can currently only fail. Buah Satu is
    won when all stones are gathered onto the palm.
 3. **Infinite & Settings modes** — buttons exist in the menu, wired to

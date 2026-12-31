@@ -157,12 +157,25 @@ const DEMO_BATU_SPACING = 0.22; // horizontal gap between the two batu
 // Seremban sequence. nextGrab = stones to pick up from the floor per
 // toss (Buah Tiga does 1 then 3; Buah Empat sweeps all 4). nextDrop is
 // reserved for Buah Lima (place stones down, then catch + sweep).
+// demo: true marks levels that open with the scripted slow-mo intro
+// (Buah Satu only — later buah rely on Encik's spoken tutorial).
 // Levels with rules: null are not configured yet and are EXCLUDED from
 // the Infinite random pool (and still disabled on the Levels screen).
 // Adding a level here automatically adds it to the Infinite pool.
 const LEVELS = {
-  1: { toss: 1, nextGrab: 1, nextDrop: 0, tutorial: "tutorial1" },
-  2: null,
+  1: { toss: 1, nextGrab: 1, nextDrop: 0, tutorial: "tutorial1", demo: true },
+  // Buah Dua: two tosses. nextGrab is the quota for the FIRST toss's
+  // floor pick; mechanics.js raises it to 2 once the ibu batu is thrown
+  // (level 2 uses the live tracker). Buah Satu keeps nextGrab fixed at
+  // its quota, so only level 2 mutates it.
+  2: {
+    toss: 1,
+    nextGrab: 1,
+    nextDrop: 0,
+    liveGrabTracker: true,
+    tutorial: "tutorial2",
+  },
+  3: null,
   3: null,
   4: null,
   5: null,
@@ -222,6 +235,9 @@ const ENCIK_MENU_PAUSE_TIME = 3000;
 const ENCIK_ADVICE_DROP = "adviceDrop";
 const ENCIK_ADVICE_OVERGRAB = "adviceOvergrab";
 const ENCIK_ADVICE_KNOCK = "adviceKnock";
+// Said when the player catches the tossed ibu before picking up the
+// volley's full floor quota (under-grab).
+const ENCIK_ADVICE_UNDERGRAB = "adviceUndergrab";
 
 // Said when the player presses R with no resets left.
 const ENCIK_ADVICE_NORESET = "adviceNoreset";
@@ -247,6 +263,38 @@ const ENCIK_TUTORIAL_FALLBACK = [
   { text: "tutorialFallback1", pose: ENCIK_SPRITES[2] },
   { text: "tutorialFallback2", pose: ENCIK_SPRITES[1] },
 ];
+
+// Level tutorial pacing (ms), one entry per line above: line 1 is the
+// rule explanation, so it speaks for 3 s then pauses silently 2 s (5 s
+// total to read); line 2 is the short reminder — 2 s speak, 1 s pause.
+const ENCIK_TUTORIAL_TIMING = [
+  { speak: 3000, pause: 2000 },
+  { speak: 2000, pause: 1000 },
+];
+
+// Build the two-line level tutorial speech for a buah stage: line 1 is
+// the level's rule text (LEVELS[n].tutorial or the fallback), line 2
+// the shared goal. Both get the slow speak-then-pause pacing above so
+// players can read the rules. {level} is substituted at display time.
+function levelTutorialLines(n) {
+  const rules = LEVELS[n] || {};
+  const levelName = LEVEL_NAMES[n] || `Level ${n}`;
+  return [
+    {
+      text: rules.tutorial || ENCIK_TUTORIAL_FALLBACK[0].text,
+      values: { level: levelName },
+      pose: ENCIK_TUTORIAL_FALLBACK[0].pose,
+      speakMs: ENCIK_TUTORIAL_TIMING[0].speak,
+      pauseMs: ENCIK_TUTORIAL_TIMING[0].pause,
+    },
+    {
+      text: ENCIK_TUTORIAL_FALLBACK[1].text,
+      pose: ENCIK_TUTORIAL_FALLBACK[1].pose,
+      speakMs: ENCIK_TUTORIAL_TIMING[1].speak,
+      pauseMs: ENCIK_TUTORIAL_TIMING[1].pause,
+    },
+  ];
+}
 
 // If the player is idle this long (s) in a level, Encik repeats the
 // tutorial speech.

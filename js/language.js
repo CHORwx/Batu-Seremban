@@ -49,6 +49,7 @@ const GAME_TRANSLATIONS = {
 
         /* --- Level tutorials --- */
         tutorial1: "For buah satu, throw one stone, pick up one stone, then catch the falling one before it lands",
+        tutorial2: "For buah dua, throw your ibu stone, pick up TWO stones together, then catch it. Then throw again, pick up the last two, and catch it",
         tutorialFallback1: "{level}: throw one stone, pick up your stones, then catch the falling one",
         tutorialFallback2: "Don't drop it and don't touch the other stones while picking",
 
@@ -63,6 +64,7 @@ const GAME_TRANSLATIONS = {
         adviceDrop: "Don't drop a thrown batu",
         adviceOvergrab: "Don't pick up more stones than needed",
         adviceKnock: "Don't touch the other stones while picking",
+        adviceUndergrab: "Pick up all the stones for this toss before catching the falling one",
         adviceNoreset: "You have no remaining resets left!",
         adviceNotoss: "Grab only while your batu is in the air",
 
@@ -116,6 +118,7 @@ const GAME_TRANSLATIONS = {
 
         /* --- Level tutorials --- */
         tutorial1: "Untuk buah satu, baling satu batu, kutip satu batu, kemudian tangkap batu yang jatuh sebelum ia mencecah tanah",
+        tutorial2: "Untuk buah dua, baling batu ibu anda, kutip DUA batu serentak, kemudian tangkap ia. Lepas itu baling lagi, kutip dua batu terakhir, dan tangkap ia",
         tutorialFallback1: "{level}: baling satu batu, kutip batu anda, kemudian tangkap batu yang jatuh",
         tutorialFallback2: "Jangan jatuhkannya dan jangan sentuh batu lain semasa mengutip",
 
@@ -130,6 +133,7 @@ const GAME_TRANSLATIONS = {
         adviceDrop: "Jangan jatuhkan batu yang dibaling",
         adviceOvergrab: "Jangan kutip batu lebih daripada jumlah yang diperlukan",
         adviceKnock: "Jangan sentuh batu lain semasa mengutip",
+        adviceUndergrab: "Kutip semua batu untuk balingan ini sebelum menangkap batu yang jatuh",
         adviceNoreset: "Anda tidak mempunyai set semula yang tinggal!",
         adviceNotoss: "Ambil hanya semasa batu anda berada di udara",
 

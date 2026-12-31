@@ -70,6 +70,18 @@ function throwBatu() {
   for (let i = 0; i < tossCount; i++) {
     throwOneBatu(held[held.length - 1 - i], baseAngle);
   }
+
+  // Buah Dua live tracker: once the ibu batu is tossed, this (and every
+  // later) volley's floor quota is 2 stones — scoop them up together.
+  // Buah Satu keeps its fixed quota (no liveGrabTracker flag).
+  if (
+    activeLevel !== null &&
+    LEVELS[activeLevel] &&
+    LEVELS[activeLevel].liveGrabTracker
+  ) {
+    playground.nextGrab = 2;
+    updateTrackerDisplay();
+  }
 }
 
 function throwOneBatu(b, baseAngle) {
@@ -146,7 +158,9 @@ function pointInGrabHitbox(x, y) {
 
 // Wider contact test used for the "knocked another stone" rule: the
 // FULL grab hand footprint (not just the sticky zone) touching a ground
-// batu counts as knocking it, even if nothing sticks.
+// batu counts as knocking it, even if nothing sticks. The intended
+// target (nearest ground stone) is exempted at the call site — see the
+// knock rule in updateBatu().
 function pointInGrabContact(x, y) {
   return (
     Math.abs(x - hand.x) <= GRAB_HITBOX_W / 2 &&
@@ -270,6 +284,24 @@ function updateBatu(deltaTime) {
     const floorGrabLegal =
       activeLevel === null || scrambleGrace || tossAirborne || !ibuTaken;
 
+    // Intended target: the ground stone closest to the hand. The knock
+    // rule below exempts it — touching the stone you're reaching for
+    // IS the pickup, not a foul. Without this exemption, a stone under
+    // the RIGHT half of the grab hitbox (cursor left of its centre)
+    // read as "knocked" even when it was the only stone touched, and
+    // the grab succeeding or failing hinged on which side of the
+    // hand's centre-x the stone landed on.
+    let target = null;
+    let targetDist = Infinity;
+    for (const b of batu) {
+      if (b.state !== "ground") continue;
+      const d = Math.hypot(b.x - hand.x, b.y - hand.y);
+      if (d < targetDist) {
+        targetDist = d;
+        target = b;
+      }
+    }
+
     for (const b of batu) {
       if (b.state === "ground" && pointInGrabHitbox(b.x, b.y)) {
         if (!floorGrabLegal) {
@@ -287,6 +319,7 @@ function updateBatu(deltaTime) {
         gameState === "PLAYING" &&
         floorGrabLegal &&
         b.state === "ground" &&
+        b !== target && // the stone being reached for is never a "knock"
         pointInGrabContact(b.x, b.y)
       ) {
         // Official rule: touching/knocking any other stone while picking
@@ -300,6 +333,7 @@ function updateBatu(deltaTime) {
         pointInGrabHitbox(b.x, b.y)
       ) {
         stickBatu(b);
+        checkUnderGrab();
       }
     }
   }
@@ -311,6 +345,7 @@ function updateBatu(deltaTime) {
     if (b.state !== "thrown") continue;
     if (isCatchable(b) && pointInHandHitbox(b.x, b.y)) {
       pickUp(b);
+      checkUnderGrab();
     }
   }
 
@@ -379,16 +414,7 @@ function update(deltaTime) {
     idleTime += deltaTime;
     if (idleTime >= ENCIK_IDLE_REPEAT) {
       idleTime = 0;
-      const levelName = LEVEL_NAMES[activeLevel] || `Level ${activeLevel}`;
-      encikTeach([
-        {
-          text: (LEVELS[activeLevel] && LEVELS[activeLevel].tutorial) ||
-            ENCIK_TUTORIAL_FALLBACK[0].text,
-          values: { level: levelName },
-          pose: ENCIK_SPRITES[2],
-        },
-        { text: ENCIK_TUTORIAL_FALLBACK[1].text, pose: ENCIK_SPRITES[1] },
-      ]);
+      encikTeach(levelTutorialLines(activeLevel));
     }
   }
 }
@@ -463,6 +489,27 @@ function noTossFail() {
   encikTeach([{ text: ENCIK_ADVICE_NOTOSS, pose: ENCIK_SPRITES[0] }]);
 }
 
+// Under-grab fail (official rule): the volley's full floor quota must
+// be picked up BEFORE the tossed ibu is secured. When the ibu is caught
+// (open hand) or stuck (grab hand), fewer picks than playground.nextGrab
+// means the player shortcut the sequence — fail, unless no ground batu
+// were even available to pick (final catch of the level).
+// Called right after every path that secures a tossed ibu.
+function checkUnderGrab() {
+  if (activeLevel === null || gameState !== "PLAYING") return;
+  if (floorPickCount >= playground.nextGrab) return;
+  // Availability guard: if every remaining floor stone is stuck to the
+  // grabbing hand, there was nothing left to pick — legal.
+  const unpicked = batu.some(
+    (b) => b.state === "ground" || (b.state === "stuck" && hand.mode !== "grab")
+  );
+  if (!unpicked) return;
+  gameState = "LEVEL_FAILED";
+  fail.timer = FAIL_FREEZE_TIME;
+  fail.flash = 1;
+  encikTeach([{ text: ENCIK_ADVICE_UNDERGRAB, pose: ENCIK_SPRITES[0] }]);
+}
+
 // Re-run the current level from a clean board.
 function restartLevel() {
   if (activeLevel === null) {
@@ -484,6 +531,12 @@ function resetGame() {
   particles = [];
   floorPickCount = 0;
   ibuTaken = false; // fresh attempt — the ibu batu is unclaimed again
+  // Fresh board: back to the pre-ibu quota (Buah Dua's live tracker
+  // raises it to 2 only once a toss leaves the hand).
+  if (activeLevel !== null && LEVELS[activeLevel]) {
+    playground.nextGrab = LEVELS[activeLevel].nextGrab;
+    updateTrackerDisplay();
+  }
   setMeterActive(false);
   meter.value = 0;
   hand.mode = "open";

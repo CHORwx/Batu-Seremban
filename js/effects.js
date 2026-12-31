@@ -49,11 +49,14 @@ function drawParticles() {
 /* ---------- En. Encik (menu mascot & level tutor) ---------- */
 
 // Speech queue: lines are shown one after another. Each entry is
-// { text, pose, values } — the pose is which sprite he uses for that
-// line; text is a translation key (language.js) resolved at display
-// time, and values carries {placeholder} substitutions like
-// { level: "Buah Satu" }.
-// Every line shows for exactly ENCIK_LINE_TIME, no matter the length.
+// { text, pose, values, speakMs?, pauseMs? } — the pose is which sprite
+// he uses for that line; text is a translation key (language.js)
+// resolved at display time, and values carries {placeholder}
+// substitutions like { level: "Buah Satu" }.
+// Default pacing: every line shows for exactly ENCIK_LINE_TIME. Lines
+// may override with speakMs/pauseMs: he jitters (speaks) for speakMs,
+// then stands still with the bubble readable for pauseMs before the
+// next line — used by the level tutorials, whose rule text is long.
 // When the queue empties after a scripted speech, Encik pops back
 // down — unless cycling (menu mode), which requeues forever.
 const encikQueue = [];
@@ -69,11 +72,28 @@ function showEncik() {
   encik.style.opacity = "";
 }
 
-// showEncikLine: display one line (jittering) for ENCIK_LINE_TIME,
-// then chain to the next queued line. Empty queue: pop down, or start
-// the menu speak-pause cycle when in cycling mode. The text is a
-// translation key, resolved right before display so a language switch
-// (settings page) takes effect on the next line.
+// Advance the speech queue once the current line is fully done (spoken
+// AND its pause elapsed): chain the next line, hand over to the menu
+// cycle, or pop down when the queue is empty.
+function advanceEncikQueue() {
+  if (encikQueue.length > 0) {
+    // Chain the next queued line immediately.
+    showEncikLine(encikQueue.shift());
+  } else if (encikCycling) {
+    // Menu rhythm: he finishes this line, then the speak-pause
+    // cycle takes over (2 s speak, 3 s silent, next line).
+    startMenuCycle();
+  } else {
+    // Scripted speech finished: pop back down into the corner.
+    encikHide();
+  }
+}
+
+// showEncikLine: display one line (jittering) for its speak phase, then
+// stand silent for its pause phase (bubble stays readable), then chain
+// the next queued line. The text is a translation key, resolved right
+// before display so a language switch (settings page) takes effect on
+// the next line.
 function showEncikLine(line) {
   const encik = document.getElementById("encik");
   const bubble = document.getElementById("encik-bubble");
@@ -88,19 +108,20 @@ function showEncikLine(line) {
   encik.classList.add("speaking");
 
   clearTimeout(encikTimer);
+  // Per-line pacing: default is speak-only for ENCIK_LINE_TIME (pause
+  // 0). Tutorial lines override with longer speak + a silent read
+  // pause so players can actually finish reading the rule text.
+  const speakMs = line.speakMs ?? ENCIK_LINE_TIME;
+  const pauseMs = line.pauseMs ?? 0;
   encikTimer = setTimeout(() => {
-    if (encikQueue.length > 0) {
-      // Chain the next queued line immediately.
-      showEncikLine(encikQueue.shift());
-    } else if (encikCycling) {
-      // Menu rhythm: he finishes this line, then the speak-pause
-      // cycle takes over (2 s speak, 3 s silent, next line).
-      startMenuCycle();
+    // Stop the jitter; the bubble text stays up through the pause.
+    encik.classList.remove("speaking");
+    if (pauseMs > 0) {
+      encikTimer = setTimeout(advanceEncikQueue, pauseMs);
     } else {
-      // Scripted speech finished: pop back down into the corner.
-      encikHide();
+      advanceEncikQueue();
     }
-  }, ENCIK_LINE_TIME);
+  }, speakMs);
 }
 
 // Menu rhythm controller: showMenuLine speaks one line for 2 s, then
