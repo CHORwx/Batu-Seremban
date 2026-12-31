@@ -1,244 +1,125 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Batu Seremban</title>
-
-  <!-- Playful display font -->
+  <!-- Playful display font for the cartoon UI (CDN allowed per project rules). -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
   <canvas id="game-canvas"></canvas>
 
-  <!-- Start Menu -->
+  <!-- Start menu overlay (HTML/CSS, never drawn inside the canvas).
+       data-i18n labels are translated by js/language.js at load. -->
   <div id="menu-screen" class="screen">
     <div class="menu-panel">
-
       <div class="panel-header">
         <h1 class="game-title">Batu Seremban</h1>
       </div>
-
       <div class="panel-body">
-
-        <button
-          id="btn-playground"
-          class="menu-btn"
-          data-i18n="playground">
-          Playground
-        </button>
-
-        <button
-          id="btn-levels"
-          class="menu-btn"
-          data-i18n="levels">
-          Levels
-        </button>
-
-        <button
-          id="btn-infinite"
-          class="menu-btn"
-          data-i18n="infinite">
-          Infinite
-        </button>
-
-        <button
-          id="btn-settings"
-          class="menu-btn"
-          data-i18n="settings">
-          Settings
-        </button>
-
+        <button id="btn-playground" class="menu-btn" data-i18n="playground">Playground</button>
+        <button id="btn-levels" class="menu-btn" data-i18n="levels">Levels</button>
+        <button id="btn-infinite" class="menu-btn" data-i18n="infinite">Infinite</button>
+        <button id="btn-settings" class="menu-btn" data-i18n="settings">Settings</button>
       </div>
     </div>
-
-    <p class="menu-hint" data-i18n="menuHint">
-      Hold click to grab &bull; Space to charge a throw
-    </p>
+    <p class="menu-hint" data-i18n="menuHint">Hold space to charge a throw &bull; Hold click to grab &bull; R to reset</p>
   </div>
 
-
-  <!-- Encik Mascot -->
+  <!-- En. Encik, our mascot/tutor, with his speech bubble. Lives at body
+       level so he can appear on the menu AND in levels. Hidden state is
+       handled purely by the pop-out transform (translateY(100%)) via the
+       "visible" class — see style.css. -->
   <div id="encik" aria-hidden="true">
-
     <div id="encik-bubble" class="hidden">
       <p id="encik-text"></p>
     </div>
-
-    <img
-      id="encik-sprite"
-      src="assets/characters/Huh.png"
-      alt=""
-    >
-
+    <img id="encik-sprite" src="assets/characters/Huh.png" alt="">
   </div>
 
-
-  <!-- Level Selection -->
+  <!-- Level selection overlay. -->
   <div id="levels-screen" class="screen hidden">
-
     <div class="menu-panel">
-
       <div class="panel-header">
-        <h1 class="panel-title" data-i18n="levels">
-          Levels
-        </h1>
+        <h1 class="panel-title" data-i18n="levels">Levels</h1>
       </div>
-
       <div class="panel-body level-grid">
-
-        <button
-          class="level-btn"
-          data-level="1"
-          data-i18n="buahSatu">
-          Buah Satu
-        </button>
-
-        <button
-          class="level-btn"
-          data-level="2"
-          disabled
-          data-i18n="buahDua">
-          Buah Dua
-        </button>
-
-        <button
-          class="level-btn"
-          data-level="3"
-          disabled
-          data-i18n="buahTiga">
-          Buah Tiga
-        </button>
-
-        <button
-          class="level-btn"
-          data-level="4"
-          disabled
-          data-i18n="buahEmpat">
-          Buah Empat
-        </button>
-
-        <button
-          class="level-btn"
-          data-level="5"
-          disabled
-          data-i18n="buahLima">
-          Buah Lima
-        </button>
-
-        <button
-          id="btn-levels-back"
-          class="menu-btn"
-          data-i18n="back">
-          ← Back
-        </button>
-
+        <button class="level-btn" data-level="1" data-i18n="buahSatu">Buah Satu</button>
+        <button class="level-btn" data-level="2" disabled data-i18n="buahDua">Buah Dua</button>
+        <button class="level-btn" data-level="3" disabled data-i18n="buahTiga">Buah Tiga</button>
+        <button class="level-btn" data-level="4" disabled data-i18n="buahEmpat">Buah Empat</button>
+        <button class="level-btn" data-level="5" disabled data-i18n="buahLima">Buah Lima</button>
+        <button id="btn-levels-back" class="menu-btn" data-i18n="back">← Back</button>
       </div>
     </div>
   </div>
 
-
-  <!-- Game Over Screen -->
+  <!-- Infinite mode game-over overlay: shown when the player fails a
+       level mid-run. Displays the run score; Try Again restarts. -->
   <div id="gameover-screen" class="screen hidden">
-
     <div class="menu-panel">
-
       <div class="panel-header">
-        <h1 class="panel-title" data-i18n="gameOver">
-          Game Over
-        </h1>
+        <h1 class="panel-title" data-i18n="gameOver">Game Over</h1>
       </div>
-
       <div class="panel-body">
-
-        <button
-          id="btn-gameover-menu"
-          class="menu-btn"
-          data-i18n="backToMenu">
-          ← Back to Menu
-        </button>
-
+        <p id="gameover-score"><span data-i18n="scoreLabel">Score: </span><span id="gameover-score-value">0</span></p>
+        <button id="btn-gameover-tryagain" class="menu-btn" data-i18n="tryAgain">Try Again</button>
+        <button id="btn-gameover-menu" class="menu-btn" data-i18n="backToMenu">← Back to Menu</button>
       </div>
     </div>
   </div>
 
+  <!-- Level complete overlay: shown when a Levels-screen level is won. -->
+  <div id="finished-screen" class="screen hidden">
+    <div class="menu-panel">
+      <div class="panel-header">
+        <h1 class="panel-title" data-i18n="finished">Finished!</h1>
+      </div>
+      <div class="panel-body">
+        <p class="finished-sub"><span id="finished-level-name">Buah Satu</span></p>
+        <button id="btn-replay-level" class="menu-btn" data-i18n="replayLevel">Replay level</button>
+        <button id="btn-finished-menu" class="menu-btn" data-i18n="returnMenu">Return to menu</button>
+      </div>
+    </div>
+  </div>
 
-  <!-- Playground Controls -->
+  <!-- In-game playground controls: batu toolbar + toss stepper. -->
   <div id="playground-ui" class="hidden">
-
     <div id="pg-toolbar">
-
-      <button
-        id="btn-back"
-        class="pg-btn"
-        data-i18n="back">
-        ← Back
-      </button>
-
-      <button
-        id="btn-add-batu"
-        class="pg-btn"
-        data-i18n="addBatu">
-        + Add 2 batu
-      </button>
-
-      <button
-        id="btn-remove-batu"
-        class="pg-btn"
-        data-i18n="removeBatu">
-        − Remove 2 batu
-      </button>
-
+      <button id="btn-back" class="pg-btn" data-i18n="back">← Back</button>
+      <button id="btn-add-batu" class="pg-btn" data-i18n="addBatu">+ Add 2 batu</button>
+      <button id="btn-remove-batu" class="pg-btn" data-i18n="removeBatu">− Remove 2 batu</button>
     </div>
   </div>
 
-
-  <!-- In-game HUD Tracker -->
+  <!-- In-game HUD tracker (all play modes, not just Playground). -->
   <div id="tracker" class="hidden">
-
     <div class="tracker-row" id="row-toss">
-
       <button class="pg-step" id="toss-dec">−</button>
-
-      <span class="tracker-label">
-        <span data-i18n="toss">Toss: </span><span id="toss-value">1</span>
-      </span>
-
+      <span class="tracker-label"><span data-i18n="toss">Toss: </span><span id="toss-value">1</span></span>
       <button class="pg-step" id="toss-inc">+</button>
-
     </div>
-
     <div class="tracker-row">
-
-      <span class="tracker-label">
-        <span data-i18n="nextGrab">Next grab: </span><span id="grab-value">1</span>
-      </span>
-
+      <span class="tracker-label"><span data-i18n="nextGrab">Next grab: </span><span id="grab-value">1</span></span>
     </div>
-
     <div class="tracker-row">
-
-      <span class="tracker-label">
-        <span data-i18n="nextDrop">Next drop: </span><span id="drop-value">4</span>
-      </span>
-
+      <span class="tracker-label"><span data-i18n="nextDrop">Next drop: </span><span id="drop-value">4</span></span>
     </div>
-
+    <div class="tracker-row">
+      <span class="tracker-label"><span data-i18n="resetsLeft">Resets left: </span><span id="reset-value">3</span></span>
+    </div>
   </div>
 
-
-  <!-- Scripts -->
-  <!-- Language must load before other game scripts -->
-
+  <!-- Scripts load in dependency order: language -> config -> state ->
+       assets -> entities -> gameplay -> presentation -> main. Plain
+       <script> tags (not ES modules) so the game runs from file:// with
+       no server. Language loads first: config.js's Encik keys and the
+       data-i18n labels both resolve against it. -->
   <script src="js/language.js"></script>
-
   <script src="js/config.js"></script>
   <script src="js/state.js"></script>
   <script src="js/assets.js"></script>
@@ -249,6 +130,5 @@
   <script src="js/backgrounds.js"></script>
   <script src="js/render.js"></script>
   <script src="js/main.js"></script>
-
 </body>
 </html>

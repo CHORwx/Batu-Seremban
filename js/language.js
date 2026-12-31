@@ -1,5 +1,13 @@
-
 "use strict";
+
+/* ============================================================
+ * language.js — bilingual (EN / BM) text dictionary and helpers
+ *
+ * The settings page (settings/settings.js) stores the choice in
+ * localStorage under "batuSerembanSettings".language. gameText(key)
+ * resolves a key to the current language; {placeholder} values are
+ * substituted from the optional second argument.
+ * ============================================================ */
 
 // =====================================
 // BATU SEREMBAN - LANGUAGE SYSTEM
@@ -7,15 +15,23 @@
 
 const GAME_TRANSLATIONS = {
     en: {
+        /* --- Menu / screens --- */
         playground: "Playground",
         levels: "Levels",
         infinite: "Infinite",
         settings: "Settings",
-        menuHint: "Hold click to grab • Space to charge a throw",
+        menuHint: "Hold space to charge a throw • Hold click to grab • R to reset",
 
         back: "← Back",
         gameOver: "Game Over",
+        tryAgain: "Try Again",
         backToMenu: "← Back to Menu",
+
+        finished: "Finished!",
+        finishedSub: "You cleared {level}",
+        replayLevel: "Replay level",
+        returnMenu: "Return to menu",
+        scoreLabel: "Score: ",
 
         addBatu: "+ Add 2 batu",
         removeBatu: "− Remove 2 batu",
@@ -23,6 +39,7 @@ const GAME_TRANSLATIONS = {
         toss: "Toss: ",
         nextGrab: "Next grab: ",
         nextDrop: "Next drop: ",
+        resetsLeft: "Resets left: ",
 
         buahSatu: "Buah Satu",
         buahDua: "Buah Dua",
@@ -30,35 +47,51 @@ const GAME_TRANSLATIONS = {
         buahEmpat: "Buah Empat",
         buahLima: "Buah Lima",
 
-        tutorial1: "For buah satu, throw one stone, pick up one stone, then catch the falling one before it lands.",
-        tutorialFallback1: "Complete the task for {level}.",
-        tutorialFallback2: "Be careful and don't drop the stones!",
+        /* --- Level tutorials --- */
+        tutorial1: "For buah satu, throw one stone, pick up one stone, then catch the falling one before it lands",
+        tutorialFallback1: "{level}: throw one stone, pick up your stones, then catch the falling one",
+        tutorialFallback2: "Don't drop it and don't touch the other stones while picking",
 
-        adviceDrop: "Don't drop a thrown batu.",
-        adviceOvergrab: "Don't pick up more stones than needed.",
-        adviceKnock: "Don't touch the other stones while picking.",
+        /* --- Fail advice --- */
+        adviceDrop: "Don't drop a thrown batu",
+        adviceOvergrab: "Don't pick up more stones than needed",
+        adviceKnock: "Don't touch the other stones while picking",
+        adviceNoreset: "You have no remaining resets left!",
+        adviceNotoss: "Grab only while your batu is in the air",
 
-        encik1: "This is W game come play",
-        encik2: "If you win I give 10 robux",
-        encik3: "Why my water bill so expensive this month bruh",
+        /* --- Encik menu lines --- */
+        encik1: "Help me find bugs",
+        encik2: "If you win i give 10 robux",
+        encik3: "why my water bill so expensive this month...",
         encik4: "I bought all the batu seremban for only RM99",
+        encik5: "wait did I push it to github",
+        encik6: "ishowspeed went to my hometown??",
 
-        infiniteStart1: "Welcome to level {level}!",
-        infiniteStart2: "Let's see how far you can go!",
-        infiniteCongrats1: "Congratulations! You completed level {level}!",
-        infiniteCongrats2: "Keep going!"
+        /* --- Infinite announcements --- */
+        infiniteStart1: "Infinite mode! {level} — throw, pick up, and catch before the stone lands",
+        infiniteStart2: "Pass it and I'll pick the next level for you",
+        infiniteCongrats1: "Nice! {level} cleared",
+        infiniteCongrats2: "Next up: {level} — good luck!",
     },
 
     ms: {
+        /* --- Menu / screens --- */
         playground: "Taman Permainan",
         levels: "Tahap",
         infinite: "Tanpa Had",
         settings: "Tetapan",
-        menuHint: "Tahan klik untuk mengambil • Tekan Space untuk menyediakan balingan",
+        menuHint: "Tahan Space untuk balingan • Tahan klik untuk mengambil • R untuk set semula",
 
         back: "← Kembali",
         gameOver: "Permainan Tamat",
+        tryAgain: "Cuba Lagi",
         backToMenu: "← Kembali ke Menu",
+
+        finished: "Selesai!",
+        finishedSub: "Anda telah melepasi {level}",
+        replayLevel: "Main semula tahap",
+        returnMenu: "Kembali ke menu",
+        scoreLabel: "Skor: ",
 
         addBatu: "+ Tambah 2 batu",
         removeBatu: "− Buang 2 batu",
@@ -66,6 +99,7 @@ const GAME_TRANSLATIONS = {
         toss: "Balingan: ",
         nextGrab: "Ambilan seterusnya: ",
         nextDrop: "Jatuhan seterusnya: ",
+        resetsLeft: "Set semula tinggal: ",
 
         buahSatu: "Buah Satu",
         buahDua: "Buah Dua",
@@ -73,24 +107,32 @@ const GAME_TRANSLATIONS = {
         buahEmpat: "Buah Empat",
         buahLima: "Buah Lima",
 
-        tutorial1: "Untuk buah satu, baling satu batu, kutip satu batu, kemudian tangkap batu yang jatuh sebelum ia mencecah tanah.",
-        tutorialFallback1: "Selesaikan tugasan untuk {level}.",
-        tutorialFallback2: "Berhati-hati dan jangan jatuhkan batu!",
+        /* --- Level tutorials --- */
+        tutorial1: "Untuk buah satu, baling satu batu, kutip satu batu, kemudian tangkap batu yang jatuh sebelum ia mencecah tanah",
+        tutorialFallback1: "{level}: baling satu batu, kutip batu anda, kemudian tangkap batu yang jatuh",
+        tutorialFallback2: "Jangan jatuhkannya dan jangan sentuh batu lain semasa mengutip",
 
-        adviceDrop: "Jangan jatuhkan batu yang dibaling.",
-        adviceOvergrab: "Jangan kutip batu lebih daripada jumlah yang diperlukan.",
-        adviceKnock: "Jangan sentuh batu lain semasa mengutip.",
+        /* --- Fail advice --- */
+        adviceDrop: "Jangan jatuhkan batu yang dibaling",
+        adviceOvergrab: "Jangan kutip batu lebih daripada jumlah yang diperlukan",
+        adviceKnock: "Jangan sentuh batu lain semasa mengutip",
+        adviceNoreset: "Anda tidak mempunyai set semula yang tinggal!",
+        adviceNotoss: "Ambil hanya semasa batu anda berada di udara",
 
-        encik1: "Ini permainan W, mari bermain!",
+        /* --- Encik menu lines --- */
+        encik1: "Tolong saya cari pepijat",
         encik2: "Kalau kamu menang, saya beri 10 Robux.",
-        encik3: "Kenapa bil air saya mahal sangat bulan ini?",
-        encik4: "Saya beli semua batu seremban dengan harga RM99 sahaja.",
+        encik3: "Kenapa bil air saya mahal sangat bulan ini...",
+        encik4: "Saya beli semua batu seremban dengan harga RM99 sahaja",
+        encik5: "tunggu, adakah saya push ke github tadi?",
+        encik6: "ishowspeed pergi ke kampung saya??",
 
-        infiniteStart1: "Selamat datang ke tahap {level}!",
-        infiniteStart2: "Mari lihat sejauh mana kamu boleh pergi!",
-        infiniteCongrats1: "Tahniah! Kamu telah menyelesaikan tahap {level}!",
-        infiniteCongrats2: "Teruskan usaha!"
-    }
+        /* --- Infinite announcements --- */
+        infiniteStart1: "Mod Tanpa Had! {level} — baling, kutip, dan tangkap sebelum batu mencecah tanah",
+        infiniteStart2: "Lepaskan tahap ini dan saya akan pilih tahap seterusnya untuk anda",
+        infiniteCongrats1: "Bagus! {level} selesai",
+        infiniteCongrats2: "Seterusnya: {level} — semoga berjaya!",
+    },
 };
 
 
@@ -121,7 +163,7 @@ function gameText(key, values = {}) {
 
     let result = dictionary[key] || GAME_TRANSLATIONS.en[key] || key;
 
-    Object.keys(values).forEach(name => {
+    Object.keys(values).forEach((name) => {
         result = result.replace(
             new RegExp("\\{" + name + "\\}", "g"),
             values[name]
@@ -141,7 +183,7 @@ function applyGameLanguage() {
 
     document.documentElement.lang = language;
 
-    document.querySelectorAll("[data-i18n]").forEach(element => {
+    document.querySelectorAll("[data-i18n]").forEach((element) => {
         const key = element.dataset.i18n;
 
         if (GAME_TRANSLATIONS[language][key] !== undefined) {
